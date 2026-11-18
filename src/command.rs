@@ -1,4 +1,4 @@
-use crate::model::{DownloadConfig, DownloaderEngine, HeaderEntry, VideoQuality};
+use crate::model::{DownloadConfig, DownloaderEngine, HeaderEntry, ProxyMode, VideoQuality};
 use std::path::Path;
 
 /// Builds the exact command-line arguments to pass to the selected engine (`yt-dlp` or `N_m3u8DL-RE`).
@@ -99,16 +99,28 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         }
     }
 
-    // 10. Optional speed limit & time range
+    // 10. Optional speed limit, skip-if-exists, proxy, & time range
+    if config.skip_if_exists {
+        args.push("--no-overwrites".to_string());
+    }
+    match config.proxy_mode {
+        ProxyMode::None => {}
+        ProxyMode::System => {}
+        ProxyMode::Custom => {
+            if !config.custom_proxy_url.trim().is_empty() {
+                args.push("--proxy".to_string());
+                args.push(config.custom_proxy_url.trim().to_string());
+            }
+        }
+    }
     if !config.max_speed.trim().is_empty() {
         args.push("-r".to_string());
         args.push(config.max_speed.trim().to_string());
     }
-    if !config.custom_range.trim().is_empty() {
+    if let Some(range) = config.effective_trim_range() {
         args.push("--download-sections".to_string());
-        let range = config.custom_range.trim();
         if range.starts_with('*') {
-            args.push(range.to_string());
+            args.push(range);
         } else {
             args.push(format!("*{}", range));
         }
@@ -191,14 +203,30 @@ fn build_nm3u8dl_args(config: &DownloadConfig) -> Vec<String> {
         args.push(config.retry_count.to_string());
     }
 
-    // 7. Optional speed limit & custom range
+    // 7. Optional speed limit, proxy, & custom range
+    match config.proxy_mode {
+        ProxyMode::None => {
+            args.push("--use-system-proxy".to_string());
+            args.push("false".to_string());
+        }
+        ProxyMode::System => {
+            args.push("--use-system-proxy".to_string());
+            args.push("true".to_string());
+        }
+        ProxyMode::Custom => {
+            if !config.custom_proxy_url.trim().is_empty() {
+                args.push("--custom-proxy".to_string());
+                args.push(config.custom_proxy_url.trim().to_string());
+            }
+        }
+    }
     if !config.max_speed.trim().is_empty() {
         args.push("-R".to_string());
         args.push(config.max_speed.trim().to_string());
     }
-    if !config.custom_range.trim().is_empty() {
+    if let Some(range) = config.effective_trim_range() {
         args.push("--custom-range".to_string());
-        args.push(config.custom_range.trim().to_string());
+        args.push(range);
     }
 
     // 8. Muxing after done (-M format=mp4)
@@ -276,10 +304,10 @@ fn format_ytdlp_preview(binary_path: &Path, config: &DownloadConfig) -> String {
         }
     }
 
-    if !config.custom_range.trim().is_empty() {
+    if let Some(range) = config.effective_trim_range() {
         lines.push(format!(
             "  --download-sections '*{}'",
-            config.custom_range.trim().trim_start_matches('*')
+            range.trim_start_matches('*')
         ));
     }
 
@@ -332,8 +360,8 @@ fn format_nm3u8dl_preview(binary_path: &Path, config: &DownloadConfig) -> String
     if !config.max_speed.trim().is_empty() {
         lines.push(format!("  -R '{}'", config.max_speed.trim()));
     }
-    if !config.custom_range.trim().is_empty() {
-        lines.push(format!("  --custom-range '{}'", config.custom_range.trim()));
+    if let Some(range) = config.effective_trim_range() {
+        lines.push(format!("  --custom-range '{}'", range));
     }
 
     if let Some(mux_str) = config.mux_format.as_cli_str() {

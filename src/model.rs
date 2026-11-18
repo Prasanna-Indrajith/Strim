@@ -195,6 +195,29 @@ impl HeaderEntry {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ProxyMode {
+    None,
+    System,
+    Custom,
+}
+
+impl Default for ProxyMode {
+    fn default() -> Self {
+        ProxyMode::None
+    }
+}
+
+impl ProxyMode {
+    pub fn label(&self) -> &'static str {
+        match self {
+            ProxyMode::None => "None",
+            ProxyMode::System => "System",
+            ProxyMode::Custom => "Custom",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DownloadConfig {
     #[serde(default)]
@@ -218,6 +241,18 @@ pub struct DownloadConfig {
     pub max_speed: String,
     pub custom_range: String,
     #[serde(default)]
+    pub trim_enabled: bool,
+    #[serde(default)]
+    pub trim_start: String,
+    #[serde(default)]
+    pub trim_end: String,
+    #[serde(default)]
+    pub proxy_mode: ProxyMode,
+    #[serde(default)]
+    pub custom_proxy_url: String,
+    #[serde(default)]
+    pub skip_if_exists: bool,
+    #[serde(default)]
     pub cookies_from_browser: String,
     #[serde(default)]
     pub download_subtitles: bool,
@@ -227,15 +262,52 @@ pub struct DownloadConfig {
 
 impl DownloadConfig {
     /// Returns the final output filename stem with the selected quality suffix appended
-    /// (e.g., `"My_Video_1080p"` or `"1_240p"`).
+    /// (e.g., `"Sample video_240p"` or `"%(title)s_240p"` when empty/auto-title).
     pub fn effective_save_name(&self) -> String {
         let base = self.save_name.trim();
-        let stem = if base.is_empty() { "video" } else { base };
         let suffix = self.quality.filename_suffix();
+        if base.is_empty() || self.use_auto_title {
+            match self.engine {
+                DownloaderEngine::YtDlp => format!("%(title)s{}", suffix),
+                DownloaderEngine::Nm3u8dlRe => format!("video{}", suffix),
+            }
+        } else if base.ends_with(&suffix) {
+            base.to_string()
+        } else {
+            format!("{}{}", base, suffix)
+        }
+    }
+
+    /// Returns the human-readable display filename stem for the Queue card header.
+    pub fn display_save_name(&self) -> String {
+        let base = self.save_name.trim();
+        let suffix = self.quality.filename_suffix();
+        let stem = if base.is_empty() || base == "%(title)s" {
+            "Auto title"
+        } else {
+            base
+        };
         if stem.ends_with(&suffix) {
             stem.to_string()
         } else {
             format!("{}{}", stem, suffix)
+        }
+    }
+
+    /// Returns the active trim range string (`start-end`) if trimming is enabled or custom_range is set.
+    pub fn effective_trim_range(&self) -> Option<String> {
+        if self.trim_enabled {
+            let s = self.trim_start.trim();
+            let e = self.trim_end.trim();
+            if !s.is_empty() || !e.is_empty() {
+                return Some(format!("{}-{}", s, e));
+            }
+        }
+        let legacy = self.custom_range.trim();
+        if !legacy.is_empty() {
+            Some(legacy.to_string())
+        } else {
+            None
         }
     }
 }
@@ -246,7 +318,7 @@ impl Default for DownloadConfig {
             engine: DownloaderEngine::YtDlp,
             quality: VideoQuality::Best,
             url: String::new(),
-            save_name: "1".to_string(),
+            save_name: String::new(),
             use_auto_title: false,
             save_dir: default_downloads_dir(),
             headers: default_example_headers(),
@@ -260,6 +332,12 @@ impl Default for DownloadConfig {
             retry_count: 3,
             max_speed: String::new(),
             custom_range: String::new(),
+            trim_enabled: false,
+            trim_start: "05:00".to_string(),
+            trim_end: "20:00".to_string(),
+            proxy_mode: ProxyMode::None,
+            custom_proxy_url: "http://127.0.0.1:8080".to_string(),
+            skip_if_exists: false,
             cookies_from_browser: String::new(),
             download_subtitles: false,
             sponsorblock_remove: false,

@@ -3,6 +3,8 @@
 
 # Untracked local binaries, reference docs, and scratch files
 /untrack/
+/.agents/
+/skills-lock.json
 
 # Downloaded videos and temporary segments
 /downloads/

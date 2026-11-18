@@ -3,23 +3,45 @@ use crate::config::AppSettings;
 use crate::engine::{spawn_queue_engine, ManagerCommand, TaskEvent};
 use crate::model::{
     is_binary_available, DownloadConfig, DownloadTask, DownloaderEngine, FetchedMediaInfo,
-    HeaderEntry, MuxFormat, TaskStatus, VideoQuality,
+    HeaderEntry, MuxFormat, ProxyMode, TaskStatus, VideoQuality,
 };
 use eframe::egui;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
+// Exact Dark Slate Color Palette from Reference Design
+const BG_ROOT: egui::Color32 = egui::Color32::from_rgb(13, 15, 20);
+const BG_CARD: egui::Color32 = egui::Color32::from_rgb(20, 23, 30);
+const BG_INPUT: egui::Color32 = egui::Color32::from_rgb(14, 16, 22);
+const BG_BTN_SECONDARY: egui::Color32 = egui::Color32::from_rgb(35, 39, 51);
+const BG_BTN_HOVER: egui::Color32 = egui::Color32::from_rgb(48, 53, 68);
+const BORDER_SUBTLE: egui::Color32 = egui::Color32::from_rgb(38, 43, 56);
+const BORDER_INPUT: egui::Color32 = egui::Color32::from_rgb(44, 49, 64);
+
+const ACCENT_BLUE: egui::Color32 = egui::Color32::from_rgb(59, 130, 246);
+const BADGE_BLUE_BG: egui::Color32 = egui::Color32::from_rgb(24, 43, 73);
+const BADGE_BLUE_FG: egui::Color32 = egui::Color32::from_rgb(96, 165, 250);
+const BADGE_GREEN_BG: egui::Color32 = egui::Color32::from_rgb(18, 49, 35);
+const BADGE_GREEN_FG: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
+const BADGE_GRAY_BG: egui::Color32 = egui::Color32::from_rgb(35, 39, 50);
+const BADGE_GRAY_FG: egui::Color32 = egui::Color32::from_rgb(161, 168, 184);
+const DANGER_RED: egui::Color32 = egui::Color32::from_rgb(239, 68, 68);
+const FOLDER_GOLD: egui::Color32 = egui::Color32::from_rgb(245, 194, 66);
+
+const TEXT_PRIMARY: egui::Color32 = egui::Color32::from_rgb(241, 245, 249);
+const TEXT_MUTED: egui::Color32 = egui::Color32::from_rgb(138, 148, 166);
+
 pub struct M3u8FrontendApp {
     pub settings: AppSettings,
     pub draft: DownloadConfig,
-    pub status_banner: Option<(String, bool)>, // (message, is_error)
-    pub next_auto_index: u64,
+    pub status_banner: Option<(String, bool)>,
+    pub advanced_open: bool,
 
     // Fetched Video Info preview state
     pub is_fetching_info: bool,
     pub fetched_info: Option<FetchedMediaInfo>,
 
-    // Unified Queue & Live Status state
+    // Unified Queue state
     pub tasks: Vec<DownloadTask>,
 
     // Async communication channels
@@ -31,7 +53,7 @@ impl M3u8FrontendApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
         cc.egui_ctx.set_zoom_factor(settings.ui_scale);
-        Self::configure_visuals(&cc.egui_ctx);
+        Self::configure_theme(&cc.egui_ctx);
 
         let mut draft = DownloadConfig::default();
         draft.engine = settings.preferred_engine;
@@ -44,7 +66,7 @@ impl M3u8FrontendApp {
             settings,
             draft,
             status_banner: None,
-            next_auto_index: 2,
+            advanced_open: true,
             is_fetching_info: false,
             fetched_info: None,
             tasks: Vec::new(),
@@ -53,21 +75,84 @@ impl M3u8FrontendApp {
         }
     }
 
-    fn configure_visuals(ctx: &egui::Context) {
+    fn configure_theme(ctx: &egui::Context) {
         let mut style = (*ctx.style()).clone();
-        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        style.spacing.button_padding = egui::vec2(10.0, 5.0);
-        style.spacing.window_margin = egui::Margin::same(10.0);
-        style.visuals.widgets.noninteractive.rounding = egui::Rounding::same(6.0);
-        style.visuals.widgets.inactive.rounding = egui::Rounding::same(5.0);
-        style.visuals.widgets.hovered.rounding = egui::Rounding::same(5.0);
-        style.visuals.widgets.active.rounding = egui::Rounding::same(5.0);
+        style.spacing.item_spacing = egui::vec2(10.0, 8.0);
+        style.spacing.button_padding = egui::vec2(12.0, 6.0);
+        style.spacing.window_margin = egui::Margin::same(16.0);
+        style.spacing.interact_size = egui::vec2(38.0, 30.0);
+        style.spacing.combo_width = 140.0;
+
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = BG_ROOT;
+        visuals.window_fill = BG_CARD;
+        visuals.extreme_bg_color = BG_INPUT;
+        visuals.faint_bg_color = BG_BTN_SECONDARY;
+        visuals.override_text_color = Some(TEXT_PRIMARY);
+
+        visuals.selection.bg_fill = ACCENT_BLUE;
+        visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+        visuals.hyperlink_color = BADGE_BLUE_FG;
+
+        visuals.widgets.noninteractive.bg_fill = BG_CARD;
+        visuals.widgets.noninteractive.weak_bg_fill = BG_CARD;
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_SUBTLE);
+        visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_MUTED);
+        visuals.widgets.noninteractive.rounding = egui::Rounding::same(8.0);
+
+        visuals.widgets.inactive.bg_fill = BG_BTN_SECONDARY;
+        visuals.widgets.inactive.weak_bg_fill = BG_BTN_SECONDARY;
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_INPUT);
+        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_PRIMARY);
+        visuals.widgets.inactive.rounding = egui::Rounding::same(7.0);
+
+        visuals.widgets.hovered.bg_fill = BG_BTN_HOVER;
+        visuals.widgets.hovered.weak_bg_fill = BG_BTN_HOVER;
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT_BLUE);
+        visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+        visuals.widgets.hovered.rounding = egui::Rounding::same(7.0);
+
+        visuals.widgets.active.bg_fill = ACCENT_BLUE;
+        visuals.widgets.active.weak_bg_fill = ACCENT_BLUE;
+        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+        visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+        visuals.widgets.active.rounding = egui::Rounding::same(7.0);
+
+        visuals.widgets.open.bg_fill = BG_BTN_SECONDARY;
+        visuals.widgets.open.weak_bg_fill = BG_BTN_SECONDARY;
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT_BLUE);
+        visuals.widgets.open.rounding = egui::Rounding::same(7.0);
+
+        style.visuals = visuals;
         ctx.set_style(style);
     }
 
+    fn card_frame() -> egui::Frame {
+        egui::Frame::none()
+            .fill(BG_CARD)
+            .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .rounding(egui::Rounding::same(12.0))
+            .inner_margin(egui::Margin::symmetric(18.0, 16.0))
+    }
+
+    fn pill_badge(
+        ui: &mut egui::Ui,
+        text: &str,
+        bg: egui::Color32,
+        fg: egui::Color32,
+    ) -> egui::Response {
+        egui::Frame::none()
+            .fill(bg)
+            .rounding(egui::Rounding::same(12.0))
+            .inner_margin(egui::Margin::symmetric(9.0, 3.0))
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new(text).size(11.5).color(fg).strong());
+            })
+            .response
+    }
+
     fn set_ui_scale(&mut self, ctx: &egui::Context, new_scale: f32) {
-        let clamped = (new_scale * 20.0).round() / 20.0;
-        let clamped = clamped.clamp(0.75, 2.25);
+        let clamped = new_scale.clamp(0.75, 2.0);
         self.settings.ui_scale = clamped;
         ctx.set_zoom_factor(clamped);
         let _ = self.settings.save();
@@ -143,10 +228,6 @@ impl M3u8FrontendApp {
                                 self.draft.save_name = clean_title;
                                 self.draft.use_auto_title = false;
                             }
-                            self.status_banner = Some((
-                                format!("✔ Auto-filled: '{}'", self.draft.save_name),
-                                false,
-                            ));
                             self.fetched_info = Some(info);
                         }
                         Err(err) => {
@@ -162,7 +243,6 @@ impl M3u8FrontendApp {
     fn trigger_fetch_info(&mut self) {
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
-            self.status_banner = Some(("Please enter a video URL first.".to_string(), true));
             return;
         }
 
@@ -186,7 +266,7 @@ impl M3u8FrontendApp {
     fn enqueue_current_draft(&mut self) {
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
-            self.status_banner = Some(("Please enter a valid video or M3U8 URL.".to_string(), true));
+            self.status_banner = Some(("Please paste a video URL or .m3u8 link.".to_string(), true));
             return;
         }
 
@@ -210,12 +290,7 @@ impl M3u8FrontendApp {
             .trim()
             .to_string();
 
-        let base_name = if clean_name.is_empty() {
-            format!("video_{}", self.tasks.len() + 1)
-        } else {
-            clean_name
-        };
-        self.draft.save_name = base_name.clone();
+        self.draft.save_name = clean_name;
 
         let mut task_config = self.draft.clone();
         task_config.url = task_config.url.trim().to_string();
@@ -232,11 +307,8 @@ impl M3u8FrontendApp {
             config: task_config,
         });
 
-        if self.settings.auto_increment_name {
-            self.draft.save_name = increment_save_name(&base_name, &mut self.next_auto_index);
-        }
-
         self.draft.url.clear();
+        self.draft.save_name.clear();
         self.fetched_info = None;
         self.status_banner = None;
     }
@@ -264,8 +336,6 @@ impl M3u8FrontendApp {
         }
     }
 
-    /// Builds the list of selectable quality options, dynamically merging any extra resolutions
-    /// (such as `240p`, `144p`, `540p`, etc.) discovered by `Fetch Info`.
     fn available_quality_options(&self) -> Vec<VideoQuality> {
         let mut list = vec![
             VideoQuality::Best,
@@ -288,14 +358,12 @@ impl M3u8FrontendApp {
             }
         }
 
-        // Also ensure currently selected custom height is present
         if let VideoQuality::CustomHeight(_) = self.draft.quality {
             if !list.contains(&self.draft.quality) {
                 list.push(self.draft.quality);
             }
         }
 
-        // Sort resolution options descending while keeping Best first and Audio last
         let mut heights: Vec<VideoQuality> = list
             .into_iter()
             .filter(|q| q.height().is_some())
@@ -310,18 +378,37 @@ impl M3u8FrontendApp {
     }
 
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            ui.heading("🎬");
-            ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("⬇ Downloader")
+                    .strong()
+                    .size(16.0)
+                    .color(TEXT_PRIMARY),
+            );
+            ui.add_space(8.0);
 
-            // Clean Engine Switcher in Top Bar
+            // Engine Switcher: Blue active pill vs muted text button
             for eng in [DownloaderEngine::YtDlp, DownloaderEngine::Nm3u8dlRe] {
                 let selected = self.draft.engine == eng;
-                if ui
-                    .selectable_label(selected, eng.short_label())
-                    .on_hover_text(eng.label())
-                    .clicked()
-                {
+                let btn = egui::Button::new(
+                    egui::RichText::new(eng.short_label())
+                        .size(13.0)
+                        .strong()
+                        .color(if selected {
+                            egui::Color32::WHITE
+                        } else {
+                            TEXT_MUTED
+                        }),
+                )
+                .fill(if selected {
+                    ACCENT_BLUE
+                } else {
+                    egui::Color32::TRANSPARENT
+                })
+                .stroke(egui::Stroke::NONE)
+                .rounding(egui::Rounding::same(7.0));
+
+                if ui.add(btn).on_hover_text(eng.label()).clicked() {
                     self.draft.engine = eng;
                     self.settings.preferred_engine = eng;
                     let _ = self.settings.save();
@@ -329,25 +416,10 @@ impl M3u8FrontendApp {
             }
 
             let active_bin = self.settings.active_binary_for(self.draft.engine);
-            let bin_ok = is_binary_available(&active_bin);
-            if bin_ok {
-                ui.colored_label(egui::Color32::from_rgb(80, 210, 125), "●")
-                    .on_hover_text(format!("Ready: {}", active_bin.to_string_lossy()));
-            } else {
-                ui.colored_label(egui::Color32::from_rgb(245, 95, 95), "✖")
-                    .on_hover_text("Binary not found");
-                if ui
-                    .small_button("📂")
-                    .on_hover_text("Locate executable")
-                    .clicked()
-                {
-                    if let Some(path) = rfd::FileDialog::new()
-                        .set_title(&format!(
-                            "Select {} Executable",
-                            self.draft.engine.short_label()
-                        ))
-                        .pick_file()
-                    {
+            if !is_binary_available(&active_bin) {
+                ui.colored_label(DANGER_RED, "✖ Binary missing");
+                if ui.small_button("Locate...").clicked() {
+                    if let Some(path) = rfd::FileDialog::new().pick_file() {
                         match self.draft.engine {
                             DownloaderEngine::YtDlp => self.settings.ytdlp_binary_path = path,
                             DownloaderEngine::Nm3u8dlRe => self.settings.binary_path = path,
@@ -358,474 +430,446 @@ impl M3u8FrontendApp {
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Icon-driven UI Scale / Zoom Controls
+                // Smooth Zoom Slider
+                let mut zoom = self.settings.ui_scale;
+                ui.spacing_mut().slider_width = 95.0;
                 if ui
-                    .button(egui::RichText::new("➕").strong())
-                    .on_hover_text("Zoom In (Ctrl + +)")
-                    .clicked()
+                    .add(
+                        egui::Slider::new(&mut zoom, 0.80..=1.75)
+                            .show_value(false)
+                            .step_by(0.05),
+                    )
+                    .on_hover_text(format!("UI Zoom: {:.0}% (double-click to reset)", zoom * 100.0))
+                    .changed()
                 {
-                    self.set_ui_scale(ctx, self.settings.ui_scale + 0.10);
+                    self.set_ui_scale(ctx, zoom);
                 }
+                ui.label(egui::RichText::new("Zoom").size(12.5).color(TEXT_MUTED));
 
-                let pct = (self.settings.ui_scale * 100.0).round() as i32;
-                if ui
-                    .button(egui::RichText::new(format!("🔍 {}%", pct)).monospace())
-                    .on_hover_text("Click to reset UI scale to 115%")
-                    .clicked()
-                {
-                    self.set_ui_scale(ctx, 1.15);
-                }
+                ui.add_space(12.0);
 
-                if ui
-                    .button(egui::RichText::new("➖").strong())
-                    .on_hover_text("Zoom Out (Ctrl + -)")
-                    .clicked()
-                {
-                    self.set_ui_scale(ctx, self.settings.ui_scale - 0.10);
-                }
-
-                ui.separator();
-
+                // Parallel downloads numeric input box
                 let mut max_c = self.settings.max_concurrent;
                 if ui
-                    .add(egui::DragValue::new(&mut max_c).range(1..=8))
-                    .on_hover_text("Max concurrent downloads")
+                    .add_sized(
+                        [34.0, 24.0],
+                        egui::DragValue::new(&mut max_c).range(1..=8),
+                    )
                     .changed()
                 {
                     self.settings.max_concurrent = max_c;
                     let _ = self.cmd_tx.send(ManagerCommand::SetMaxConcurrent(max_c));
                     let _ = self.settings.save();
                 }
-                ui.label("⚡").on_hover_text("Max concurrent downloads");
+                ui.label(
+                    egui::RichText::new("Parallel downloads")
+                        .size(12.5)
+                        .color(TEXT_MUTED),
+                );
             });
         });
     }
 
     fn render_new_task_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::group(ui.style())
-            .inner_margin(egui::Margin::same(12.0))
-            .show(ui, |ui| {
-                let avail_w = ui.available_width();
-                let icon_col_w = 28.0;
-                let fetch_btn_w = 42.0;
-                let add_btn_w = 115.0;
+        Self::card_frame().show(ui, |ui| {
+            let avail_w = ui.available_width();
 
-                // Row 1: 🔗 Video / Stream URL + 🔍 Fetch Info + ⬇ Download
-                ui.horizontal(|ui| {
-                    ui.add_sized(
-                        [icon_col_w, 24.0],
-                        egui::Label::new(egui::RichText::new("🔗").size(16.0)),
-                    )
-                    .on_hover_text("Video webpage URL or M3U8/MPD manifest link");
+            // Row 1: URL Input + Fetch Info (auto) + Blue Download Button
+            ui.horizontal(|ui| {
+                let download_btn_w = 116.0;
+                let fetch_btn_w = 34.0;
+                let url_w = (avail_w - download_btn_w - fetch_btn_w - 20.0).max(160.0);
 
-                    let hint = match self.draft.engine {
-                        DownloaderEngine::YtDlp => {
-                            "Paste video URL (YouTube, Pornhub, etc.) or .m3u8 link..."
-                        }
-                        DownloaderEngine::Nm3u8dlRe => {
-                            "Paste .m3u8 / .mpd URL (or full cURL command)..."
-                        }
-                    };
+                let url_res = ui.add_sized(
+                    [url_w, 34.0],
+                    egui::TextEdit::singleline(&mut self.draft.url)
+                        .hint_text("Paste a video URL or .m3u8 link...")
+                        .margin(egui::Margin::symmetric(12.0, 8.0)),
+                );
 
-                    let url_w =
-                        (avail_w - icon_col_w - fetch_btn_w - add_btn_w - 28.0).max(140.0);
-                    let url_res = ui.add_sized(
-                        [url_w, 27.0],
-                        egui::TextEdit::singleline(&mut self.draft.url).hint_text(hint),
-                    );
-                    if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        self.enqueue_current_draft();
-                    }
-
-                    ui.add_enabled_ui(!self.is_fetching_info, |ui| {
-                        let fetch_icon = if self.is_fetching_info { "⏳" } else { "🔍" };
-                        if ui
-                            .add_sized(
-                                [fetch_btn_w, 27.0],
-                                egui::Button::new(egui::RichText::new(fetch_icon).size(15.0)),
-                            )
-                            .on_hover_text(
-                                "Fetch Info: Auto-fill video title & detect available resolutions",
-                            )
-                            .clicked()
-                        {
-                            self.trigger_fetch_info();
-                        }
-                    });
-
-                    let add_btn = egui::Button::new(
-                        egui::RichText::new("⬇ Download")
-                            .strong()
-                            .color(egui::Color32::WHITE),
-                    )
-                    .fill(egui::Color32::from_rgb(45, 130, 220));
-
-                    if ui
-                        .add_sized([add_btn_w, 27.0], add_btn)
-                        .on_hover_text("Add to download queue (Enter)")
-                        .clicked()
-                    {
-                        self.enqueue_current_draft();
-                    }
-                });
-
-                // Fetched Media Info Preview Card (if available)
-                if let Some(info) = self.fetched_info.clone() {
-                    ui.add_space(4.0);
-                    egui::Frame::canvas(ui.style())
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgb(80, 175, 255),
-                        ))
-                        .inner_margin(egui::Margin::symmetric(10.0, 6.0))
-                        .show(ui, |ui| {
-                            ui.horizontal_wrapped(|ui| {
-                                ui.colored_label(
-                                    egui::Color32::from_rgb(110, 200, 255),
-                                    egui::RichText::new(format!("🎬 {}", info.title)).strong(),
-                                );
-                                ui.separator();
-                                ui.label(format!("⏱ {}", info.duration_str));
-                                ui.separator();
-                                ui.label(format!("👤 {}", info.uploader));
-
-                                if !info.resolutions.is_empty() {
-                                    ui.separator();
-                                    for &res_h in &info.resolutions {
-                                        let target_q = VideoQuality::from_height(res_h);
-                                        let is_sel = self.draft.quality == target_q;
-                                        if ui
-                                            .selectable_label(is_sel, format!("{}p", res_h))
-                                            .on_hover_text("Click to select this resolution")
-                                            .clicked()
-                                        {
-                                            self.draft.quality = target_q;
-                                        }
-                                    }
-                                }
-
-                                if ui
-                                    .small_button("✖")
-                                    .on_hover_text("Dismiss info card")
-                                    .clicked()
-                                {
-                                    self.fetched_info = None;
-                                }
-                            });
-                        });
+                // If user pastes a new URL, automatically trigger Fetch Info in background
+                if url_res.changed()
+                    && (self.draft.url.starts_with("http://")
+                        || self.draft.url.starts_with("https://"))
+                    && !self.is_fetching_info
+                    && self.draft.save_name.trim().is_empty()
+                {
+                    self.trigger_fetch_info();
                 }
 
-                ui.add_space(4.0);
+                if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    self.enqueue_current_draft();
+                }
 
-                // Row 2: 🏷 Output File Name + Live Suffix Preview + 🔢 Auto +1 + 🎞 Quality + 📦 Format
-                let quality_options = self.available_quality_options();
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_sized(
-                        [icon_col_w, 24.0],
-                        egui::Label::new(egui::RichText::new("🏷").size(16.0)),
-                    )
-                    .on_hover_text("Output filename (quality suffix is appended automatically)");
-
-                    let name_w = ((avail_w - icon_col_w) * 0.34).clamp(140.0, 320.0);
-                    let name_res = ui.add_sized(
-                        [name_w, 26.0],
-                        egui::TextEdit::singleline(&mut self.draft.save_name)
-                            .hint_text("Output name (auto-filled by 🔍)"),
-                    );
-                    if name_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        self.enqueue_current_draft();
-                    }
-
-                    let ext = match self.draft.quality {
-                        VideoQuality::AudioMp3 => ".mp3",
-                        VideoQuality::AudioM4a => ".m4a",
-                        _ => match self.draft.mux_format {
-                            MuxFormat::Mp4 => ".mp4",
-                            MuxFormat::Mkv => ".mkv",
-                            MuxFormat::Ts => ".ts",
-                            MuxFormat::None => "",
-                        },
-                    };
-                    let suffix_preview = format!("{}{}", self.draft.quality.filename_suffix(), ext);
-                    ui.label(
-                        egui::RichText::new(suffix_preview)
-                            .monospace()
-                            .color(egui::Color32::from_rgb(130, 200, 255)),
-                    )
-                    .on_hover_text(format!(
-                        "Final file will be saved as: {}{}",
-                        self.draft.effective_save_name(),
-                        ext
-                    ));
-
+                ui.add_enabled_ui(!self.is_fetching_info, |ui| {
+                    let icon = if self.is_fetching_info { "⏳" } else { "🔍" };
                     if ui
-                        .checkbox(&mut self.settings.auto_increment_name, "🔢 +1")
-                        .on_hover_text("Auto-increment filename number after each download")
-                        .changed()
-                    {
-                        let _ = self.settings.save();
-                    }
-
-                    ui.separator();
-
-                    ui.label("🎞").on_hover_text("Video resolution or Audio extraction");
-                    egui::ComboBox::from_id_salt("quality_combo")
-                        .selected_text(self.draft.quality.label())
-                        .show_ui(ui, |ui| {
-                            for q in quality_options {
-                                ui.selectable_value(&mut self.draft.quality, q, q.label());
-                            }
-                        });
-
-                    if !self.draft.quality.is_audio_only() {
-                        ui.label("📦").on_hover_text("Output container format");
-                        egui::ComboBox::from_id_salt("mux_format_combo")
-                            .selected_text(match self.draft.mux_format {
-                                MuxFormat::Mp4 => "MP4",
-                                MuxFormat::Mkv => "MKV",
-                                MuxFormat::Ts => "TS",
-                                MuxFormat::None => "Raw",
-                            })
-                            .show_ui(ui, |ui| {
-                                ui.selectable_value(
-                                    &mut self.draft.mux_format,
-                                    MuxFormat::Mp4,
-                                    "MP4",
-                                );
-                                ui.selectable_value(
-                                    &mut self.draft.mux_format,
-                                    MuxFormat::Mkv,
-                                    "MKV",
-                                );
-                                ui.selectable_value(
-                                    &mut self.draft.mux_format,
-                                    MuxFormat::Ts,
-                                    "TS",
-                                );
-                            });
-                    }
-                });
-
-                ui.add_space(2.0);
-
-                // Row 3: 📁 Save Folder + 🧵 Threads + 💬 Subtitles + ⏭ SponsorBlock
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_sized(
-                        [icon_col_w, 24.0],
-                        egui::Label::new(egui::RichText::new("📁").size(16.0)),
-                    )
-                    .on_hover_text("Output download directory");
-
-                    let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
-                    let dir_w = ((avail_w - icon_col_w) * 0.40).clamp(160.0, 380.0);
-                    if ui
-                        .add_sized([dir_w, 26.0], egui::TextEdit::singleline(&mut dir_str))
-                        .changed()
-                    {
-                        self.draft.save_dir = std::path::PathBuf::from(dir_str);
-                        self.settings.default_save_dir = self.draft.save_dir.clone();
-                        let _ = self.settings.save();
-                    }
-                    if ui
-                        .button("📂")
-                        .on_hover_text("Browse output folder")
+                        .add_sized([fetch_btn_w, 34.0], egui::Button::new(icon))
+                        .on_hover_text("Fetch video title & available resolutions")
                         .clicked()
                     {
-                        if let Some(folder) = rfd::FileDialog::new()
-                            .set_title("Select Output Download Directory")
-                            .pick_folder()
-                        {
-                            self.draft.save_dir = folder.clone();
-                            self.settings.default_save_dir = folder;
-                            let _ = self.settings.save();
-                        }
-                    }
-
-                    ui.separator();
-                    ui.label("🧵").on_hover_text("Concurrent download threads / fragments (-N)");
-                    ui.add(
-                        egui::DragValue::new(&mut self.draft.thread_count).range(1..=32),
-                    )
-                    .on_hover_text("Concurrent download threads / fragments");
-
-                    ui.checkbox(&mut self.draft.download_subtitles, "💬")
-                        .on_hover_text("Download & embed subtitles");
-                    if self.draft.engine == DownloaderEngine::YtDlp {
-                        ui.checkbox(&mut self.draft.sponsorblock_remove, "⏭")
-                            .on_hover_text("SponsorBlock: Remove sponsor/intro/outro segments");
+                        self.trigger_fetch_info();
                     }
                 });
 
-                ui.add_space(4.0);
+                let dl_btn = egui::Button::new(
+                    egui::RichText::new("⬇ Download")
+                        .strong()
+                        .size(13.5)
+                        .color(egui::Color32::WHITE),
+                )
+                .fill(ACCENT_BLUE)
+                .stroke(egui::Stroke::NONE)
+                .rounding(egui::Rounding::same(8.0));
 
-                // Row 4: Single Clean Collapsible Advanced Section (closed by default)
-                let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
-                egui::CollapsingHeader::new(format!(
-                    "⚙ Advanced  (🌐 {}  •  🍪  •  ✂  •  💻)",
-                    active_headers
-                ))
-                .default_open(false)
-                .show(ui, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label("✂").on_hover_text("Clip time range (start-end)");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.draft.custom_range)
-                                .hint_text("05:00-20:00")
-                                .desired_width(105.0),
-                        );
-
-                        if self.draft.engine == DownloaderEngine::YtDlp {
-                            ui.separator();
-                            ui.label("🍪").on_hover_text("Load cookies from browser");
-                            egui::ComboBox::from_id_salt("cookies_browser_combo")
-                                .selected_text(if self.draft.cookies_from_browser.is_empty() {
-                                    "None"
-                                } else {
-                                    &self.draft.cookies_from_browser
-                                })
-                                .show_ui(ui, |ui| {
-                                    for (val, label) in [
-                                        ("", "None"),
-                                        ("firefox", "Firefox"),
-                                        ("chrome", "Chrome"),
-                                        ("chromium", "Chromium"),
-                                        ("brave", "Brave"),
-                                    ] {
-                                        if ui
-                                            .selectable_label(
-                                                self.draft.cookies_from_browser == val,
-                                                label,
-                                            )
-                                            .clicked()
-                                        {
-                                            self.draft.cookies_from_browser = val.to_string();
-                                        }
-                                    }
-                                });
-                        }
-
-                        ui.separator();
-                        if ui
-                            .small_button("➕🌐")
-                            .on_hover_text("Add HTTP header row")
-                            .clicked()
-                        {
-                            self.draft.headers.push(HeaderEntry::new("", "", true));
-                        }
-                        if ui
-                            .small_button("☑")
-                            .on_hover_text("Enable all headers")
-                            .clicked()
-                        {
-                            for h in &mut self.draft.headers {
-                                h.enabled = true;
-                            }
-                        }
-                        if ui
-                            .small_button("☐")
-                            .on_hover_text("Disable all headers")
-                            .clicked()
-                        {
-                            for h in &mut self.draft.headers {
-                                h.enabled = false;
-                            }
-                        }
-
-                        let bin = self.settings.active_binary_for(self.draft.engine);
-                        let preview = format_shell_preview(&bin, &self.draft);
-                        if ui
-                            .small_button("📋💻")
-                            .on_hover_text("Copy generated CLI command to clipboard")
-                            .clicked()
-                        {
-                            ui.output_mut(|o| o.copied_text = preview);
-                            self.status_banner =
-                                Some(("✔ CLI command copied.".to_string(), false));
-                        }
-                    });
-
-                    ui.add_space(4.0);
-
-                    // Responsive HTTP Headers list
-                    let mut remove_idx: Option<usize> = None;
-                    egui::ScrollArea::vertical()
-                        .id_salt("headers_scroll_area")
-                        .max_height(135.0)
-                        .auto_shrink([false, true])
-                        .show(ui, |ui| {
-                            for (idx, header) in self.draft.headers.iter_mut().enumerate() {
-                                let row_width = ui.available_width();
-                                let key_w = (row_width * 0.24).clamp(110.0, 210.0);
-                                let val_w = (row_width - key_w - 80.0).max(120.0);
-
-                                ui.horizontal(|ui| {
-                                    ui.checkbox(&mut header.enabled, "");
-                                    ui.add_sized(
-                                        [key_w, 23.0],
-                                        egui::TextEdit::singleline(&mut header.key)
-                                            .hint_text("Header"),
-                                    );
-                                    ui.add_sized(
-                                        [val_w, 23.0],
-                                        egui::TextEdit::singleline(&mut header.value)
-                                            .hint_text("Value"),
-                                    );
-                                    if ui
-                                        .small_button("✖")
-                                        .on_hover_text("Remove header")
-                                        .clicked()
-                                    {
-                                        remove_idx = Some(idx);
-                                    }
-                                });
-                            }
-                        });
-
-                    if let Some(idx) = remove_idx {
-                        self.draft.headers.remove(idx);
-                    }
-                });
+                if ui.add_sized([download_btn_w, 34.0], dl_btn).clicked() {
+                    self.enqueue_current_draft();
+                }
             });
-    }
 
-    fn render_queue_panel(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            let active_count = self.tasks.iter().filter(|t| t.status.is_active()).count();
-            let completed_count = self
-                .tasks
-                .iter()
-                .filter(|t| t.status == TaskStatus::Completed)
-                .count();
-
-            ui.strong(
-                egui::RichText::new(format!(
-                    "📥 Queue  (⚡ {}  •  ✔ {})",
-                    active_count, completed_count
-                ))
-                .size(15.0),
-            );
-
-            if completed_count > 0 {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .small_button("🧹")
-                        .on_hover_text("Clear completed downloads")
-                        .clicked()
-                    {
-                        self.tasks
-                            .retain(|t| !matches!(t.status, TaskStatus::Completed));
+            // Optional Fetched Resolutions quick-bar
+            if let Some(info) = self.fetched_info.clone() {
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!("🎬 {} ({})", info.title, info.duration_str))
+                            .size(12.0)
+                            .color(BADGE_BLUE_FG),
+                    );
+                    for &res_h in &info.resolutions {
+                        let target_q = VideoQuality::from_height(res_h);
+                        let is_sel = self.draft.quality == target_q;
+                        if ui
+                            .selectable_label(is_sel, format!("{}p", res_h))
+                            .clicked()
+                        {
+                            self.draft.quality = target_q;
+                        }
                     }
                 });
             }
+
+            ui.add_space(8.0);
+
+            // Row 2: 4-Column Grid -> File name | Quality | Container | Threads
+            let quality_options = self.available_quality_options();
+            let col_spacing = 12.0;
+            let col_w = ((avail_w - col_spacing * 3.0) / 4.0).max(110.0);
+
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = col_spacing;
+
+                // Col 1: File name
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("File name").size(12.0).color(TEXT_MUTED));
+                    ui.add_sized(
+                        [col_w, 32.0],
+                        egui::TextEdit::singleline(&mut self.draft.save_name)
+                            .hint_text("Auto from page title")
+                            .margin(egui::Margin::symmetric(10.0, 7.0)),
+                    );
+                });
+
+                // Col 2: Quality
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("Quality").size(12.0).color(TEXT_MUTED));
+                    egui::ComboBox::from_id_salt("quality_combo")
+                        .width(col_w)
+                        .selected_text(self.draft.quality.label())
+                        .show_ui(ui, |ui| {
+                            for q in quality_options {
+                                let label = q.label();
+                                ui.selectable_value(&mut self.draft.quality, q, label);
+                            }
+                        });
+                });
+
+                // Col 3: Container
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("Container").size(12.0).color(TEXT_MUTED));
+                    egui::ComboBox::from_id_salt("container_combo")
+                        .width(col_w)
+                        .selected_text(match self.draft.mux_format {
+                            MuxFormat::Mp4 => "MP4",
+                            MuxFormat::Mkv => "MKV",
+                            MuxFormat::Ts => "TS",
+                            MuxFormat::None => "Raw",
+                        })
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.draft.mux_format, MuxFormat::Mp4, "MP4");
+                            ui.selectable_value(&mut self.draft.mux_format, MuxFormat::Mkv, "MKV");
+                            ui.selectable_value(&mut self.draft.mux_format, MuxFormat::Ts, "TS");
+                        });
+                });
+
+                // Col 4: Threads
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("Threads").size(12.0).color(TEXT_MUTED));
+                    let mut threads_str = self.draft.thread_count.to_string();
+                    if ui
+                        .add_sized(
+                            [col_w, 32.0],
+                            egui::TextEdit::singleline(&mut threads_str)
+                                .margin(egui::Margin::symmetric(10.0, 7.0)),
+                        )
+                        .changed()
+                    {
+                        if let Ok(val) = threads_str.trim().parse::<u32>() {
+                            self.draft.thread_count = val.clamp(1, 64);
+                        }
+                    }
+                });
+            });
+
+            ui.add_space(8.0);
+
+            // Row 3: Save to (Directory path + Browse... button)
+            ui.label(egui::RichText::new("Save to").size(12.0).color(TEXT_MUTED));
+            ui.horizontal(|ui| {
+                let browse_w = 104.0;
+                let dir_w = (avail_w - browse_w - 10.0).max(160.0);
+                let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
+                if ui
+                    .add_sized(
+                        [dir_w, 32.0],
+                        egui::TextEdit::singleline(&mut dir_str)
+                            .margin(egui::Margin::symmetric(10.0, 7.0)),
+                    )
+                    .changed()
+                {
+                    self.draft.save_dir = std::path::PathBuf::from(dir_str);
+                    self.settings.default_save_dir = self.draft.save_dir.clone();
+                    let _ = self.settings.save();
+                }
+
+                let browse_btn = egui::Button::new(
+                    egui::RichText::new("📁 Browse...")
+                        .size(13.0)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(BG_BTN_SECONDARY)
+                .rounding(egui::Rounding::same(7.0));
+
+                if ui.add_sized([browse_w, 32.0], browse_btn).clicked() {
+                    if let Some(folder) = rfd::FileDialog::new()
+                        .set_title("Select Output Download Directory")
+                        .pick_folder()
+                    {
+                        self.draft.save_dir = folder.clone();
+                        self.settings.default_save_dir = folder;
+                        let _ = self.settings.save();
+                    }
+                }
+            });
+
+            ui.add_space(6.0);
+
+            // Row 4: 3 Checkboxes -> Download subtitles | Auto-select best streams | Skip if file exists
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 18.0;
+                ui.checkbox(&mut self.draft.download_subtitles, "Download subtitles");
+                ui.checkbox(&mut self.draft.auto_select, "Auto-select best streams");
+                ui.checkbox(&mut self.draft.skip_if_exists, "Skip if file exists");
+            });
+
+            ui.add_space(4.0);
+
+            // Row 5: Collapsible Advanced Section with live summary header
+            let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
+            let mut summary_parts = vec![format!("{} header(s)", active_headers)];
+            if let Some(range) = self.draft.effective_trim_range() {
+                summary_parts.push(format!("trim {}", range));
+            }
+            let adv_label = format!(
+                "{} Advanced  ·  {}",
+                if self.advanced_open { "▾" } else { "▸" },
+                summary_parts.join("  ·  ")
+            );
+
+            if ui
+                .add(
+                    egui::Button::new(egui::RichText::new(adv_label).size(12.5).color(TEXT_MUTED))
+                        .frame(false),
+                )
+                .clicked()
+            {
+                self.advanced_open = !self.advanced_open;
+            }
+
+            if self.advanced_open {
+                ui.add_space(4.0);
+                ui.separator();
+                ui.add_space(6.0);
+
+                // Trim Start -> End + Proxy Dropdown
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.draft.trim_enabled, "Trim");
+                    ui.add_sized(
+                        [74.0, 28.0],
+                        egui::TextEdit::singleline(&mut self.draft.trim_start)
+                            .hint_text("00:00")
+                            .margin(egui::Margin::symmetric(8.0, 5.0)),
+                    );
+                    ui.label(egui::RichText::new("→").color(TEXT_MUTED));
+                    ui.add_sized(
+                        [74.0, 28.0],
+                        egui::TextEdit::singleline(&mut self.draft.trim_end)
+                            .hint_text("20:00")
+                            .margin(egui::Margin::symmetric(8.0, 5.0)),
+                    );
+
+                    ui.add_space(18.0);
+                    ui.label(egui::RichText::new("Proxy").size(12.5).color(TEXT_MUTED));
+                    egui::ComboBox::from_id_salt("proxy_mode_combo")
+                        .width(105.0)
+                        .selected_text(self.draft.proxy_mode.label())
+                        .show_ui(ui, |ui| {
+                            for mode in [ProxyMode::None, ProxyMode::System, ProxyMode::Custom] {
+                                ui.selectable_value(&mut self.draft.proxy_mode, mode, mode.label());
+                            }
+                        });
+
+                    if self.draft.proxy_mode == ProxyMode::Custom {
+                        ui.add_sized(
+                            [180.0, 28.0],
+                            egui::TextEdit::singleline(&mut self.draft.custom_proxy_url)
+                                .hint_text("http://127.0.0.1:8080"),
+                        );
+                    }
+
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let bin = self.settings.active_binary_for(self.draft.engine);
+                        let preview = format_shell_preview(&bin, &self.draft);
+                        if ui
+                            .small_button("Copy CLI")
+                            .on_hover_text("Copy generated command line")
+                            .clicked()
+                        {
+                            ui.output_mut(|o| o.copied_text = preview);
+                        }
+                    });
+                });
+
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new("Custom request headers")
+                        .size(12.0)
+                        .color(TEXT_MUTED),
+                );
+                ui.add_space(2.0);
+
+                let mut remove_idx: Option<usize> = None;
+                for (idx, header) in self.draft.headers.iter_mut().enumerate() {
+                    let row_w = ui.available_width();
+                    let key_w = (row_w * 0.20).clamp(120.0, 190.0);
+                    let val_w = (row_w - key_w - 64.0).max(140.0);
+
+                    ui.horizontal(|ui| {
+                        ui.checkbox(&mut header.enabled, "");
+                        ui.add_sized(
+                            [key_w, 30.0],
+                            egui::TextEdit::singleline(&mut header.key)
+                                .hint_text("Header")
+                                .margin(egui::Margin::symmetric(10.0, 6.0)),
+                        );
+                        ui.add_sized(
+                            [val_w, 30.0],
+                            egui::TextEdit::singleline(&mut header.value)
+                                .hint_text("Value")
+                                .margin(egui::Margin::symmetric(10.0, 6.0)),
+                        );
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new("✕").color(DANGER_RED).size(13.0),
+                                )
+                                .frame(false),
+                            )
+                            .on_hover_text("Remove header")
+                            .clicked()
+                        {
+                            remove_idx = Some(idx);
+                        }
+                    });
+                }
+
+                if let Some(idx) = remove_idx {
+                    self.draft.headers.remove(idx);
+                }
+
+                ui.add_space(4.0);
+                let add_hdr_btn = egui::Button::new(
+                    egui::RichText::new("＋ Add header")
+                        .size(12.5)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(BG_BTN_SECONDARY)
+                .rounding(egui::Rounding::same(7.0));
+
+                if ui.add_sized([110.0, 28.0], add_hdr_btn).clicked() {
+                    self.draft.headers.push(HeaderEntry::new("", "", true));
+                }
+            }
+        });
+    }
+
+    fn render_queue_panel(&mut self, ui: &mut egui::Ui) {
+        let active_count = self.tasks.iter().filter(|t| t.status.is_active()).count();
+        let completed_count = self
+            .tasks
+            .iter()
+            .filter(|t| t.status == TaskStatus::Completed)
+            .count();
+
+        // Queue Header with Pill Badges + Clear finished button
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("Queue")
+                    .strong()
+                    .size(16.0)
+                    .color(TEXT_PRIMARY),
+            );
+            ui.add_space(4.0);
+            Self::pill_badge(
+                ui,
+                &format!("{} active", active_count),
+                BADGE_BLUE_BG,
+                BADGE_BLUE_FG,
+            );
+            Self::pill_badge(
+                ui,
+                &format!("{} done", completed_count),
+                BADGE_GREEN_BG,
+                BADGE_GREEN_FG,
+            );
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let clear_btn = egui::Button::new(
+                    egui::RichText::new("Clear finished")
+                        .size(12.5)
+                        .color(TEXT_MUTED),
+                )
+                .fill(BG_BTN_SECONDARY)
+                .rounding(egui::Rounding::same(7.0));
+
+                if ui.add_sized([105.0, 28.0], clear_btn).clicked() {
+                    self.tasks.retain(|t| !t.status.is_terminal());
+                }
+            });
         });
 
-        ui.separator();
+        ui.add_space(6.0);
 
         if self.tasks.is_empty() {
-            ui.vertical_centered(|ui| {
-                ui.add_space(24.0);
-                ui.weak("No downloads yet. Paste a URL above and click '⬇ Download'.");
-                ui.add_space(24.0);
+            Self::card_frame().show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(14.0);
+                    ui.label(
+                        egui::RichText::new("No active or queued downloads.")
+                            .color(TEXT_MUTED),
+                    );
+                    ui.add_space(14.0);
+                });
             });
             return;
         }
@@ -846,202 +890,232 @@ impl M3u8FrontendApp {
                 },
             };
 
-            let (status_color, status_icon, status_text) = match &task.status {
-                TaskStatus::Queued => (
-                    egui::Color32::from_rgb(180, 180, 180),
-                    "⏳",
-                    "Queued".to_string(),
-                ),
-                TaskStatus::Starting => (
-                    egui::Color32::from_rgb(100, 180, 255),
-                    "🚀",
-                    "Starting".to_string(),
-                ),
-                TaskStatus::Downloading => (
-                    egui::Color32::from_rgb(70, 190, 255),
-                    "⬇",
-                    "Downloading".to_string(),
-                ),
-                TaskStatus::Merging => (
-                    egui::Color32::from_rgb(245, 185, 70),
-                    "⚙",
-                    "Merging".to_string(),
-                ),
-                TaskStatus::Completed => (
-                    egui::Color32::from_rgb(80, 215, 125),
-                    "✔",
-                    "Done".to_string(),
-                ),
-                TaskStatus::Failed(err) => (
-                    egui::Color32::from_rgb(245, 95, 95),
-                    "✖",
-                    err.clone(),
-                ),
-                TaskStatus::Cancelled => (
-                    egui::Color32::from_rgb(215, 140, 80),
-                    "⏹",
-                    "Cancelled".to_string(),
-                ),
-            };
+            let final_filename = format!("{}{}", task.config.display_save_name(), ext);
 
-            let border_color = if task.status.is_active() {
-                egui::Color32::from_rgb(70, 160, 240)
-            } else {
-                ui.visuals().widgets.noninteractive.bg_stroke.color
-            };
-
-            let final_filename = format!("{}{}", task.config.effective_save_name(), ext);
-
-            egui::Frame::group(ui.style())
-                .stroke(egui::Stroke::new(1.2_f32, border_color))
-                .inner_margin(egui::Margin::symmetric(12.0, 9.0))
-                .show(ui, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(
-                            egui::RichText::new(format!("📄 {}", final_filename))
-                                .strong()
-                                .size(14.5),
-                        );
-
-                        ui.label(
-                            egui::RichText::new(format!(
-                                "[{} • {}]",
-                                task.config.engine.short_label(),
-                                task.config.quality.label()
-                            ))
-                            .color(egui::Color32::from_rgb(140, 185, 230)),
-                        );
-
-                        ui.separator();
-
-                        ui.colored_label(
-                            status_color,
-                            egui::RichText::new(format!("{} {}", status_icon, status_text))
-                                .strong(),
-                        );
-
-                        ui.separator();
-                        ui.label(
-                            egui::RichText::new(format!("⚡ {}", task.speed))
-                                .monospace()
-                                .strong(),
-                        )
-                        .on_hover_text("Download speed");
-                        ui.separator();
-                        ui.label(
-                            egui::RichText::new(format!("📦 {}", task.segment_info)).monospace(),
-                        )
-                        .on_hover_text("Segments / fragments completed");
-                        ui.separator();
-                        ui.label(egui::RichText::new(format!("⏱ {}", task.eta)).monospace())
-                            .on_hover_text("Estimated time remaining");
-
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if task.status.is_terminal() {
-                                if ui
-                                    .small_button("🗑")
-                                    .on_hover_text("Remove from list")
-                                    .clicked()
-                                {
-                                    remove_id = Some(task.id);
-                                }
-                                if ui
-                                    .small_button("🔄")
-                                    .on_hover_text("Retry download")
-                                    .clicked()
-                                {
-                                    retry_id = Some(task.id);
-                                }
-                            } else if ui
-                                .small_button("⏹")
-                                .on_hover_text("Cancel download")
-                                .clicked()
-                            {
-                                cancel_id = Some(task.id);
-                            }
-
-                            if ui
-                                .selectable_label(task.show_raw_logs, "📜")
-                                .on_hover_text("Toggle raw console logs")
-                                .clicked()
-                            {
-                                task.show_raw_logs = !task.show_raw_logs;
-                            }
-                        });
-                    });
-
-                    ui.add_space(5.0);
-
-                    let pct = task.progress * 100.0;
-                    let bar_label = format!("{:.1}%  —  {}", pct, task.config.url);
-                    ui.add(
-                        egui::ProgressBar::new(task.progress)
-                            .desired_height(21.0)
-                            .text(egui::RichText::new(bar_label).strong())
-                            .animate(task.status.is_active()),
+            Self::card_frame().show(ui, |ui| {
+                // Card Row 1: Bold Filename on left | Pause/Retry, Folder, Remove buttons on right
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(&final_filename)
+                            .strong()
+                            .size(15.0)
+                            .color(TEXT_PRIMARY),
                     );
 
-                    if let Some(last_line) = task.logs.last() {
-                        ui.add_space(3.0);
-                        ui.horizontal(|ui| {
-                            ui.weak("▸");
-                            ui.label(
-                                egui::RichText::new(last_line)
-                                    .monospace()
-                                    .size(11.5)
-                                    .color(egui::Color32::from_rgb(175, 190, 205)),
-                            );
-                        });
-                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
 
-                    if task.show_raw_logs {
-                        ui.add_space(5.0);
-                        ui.separator();
-                        ui.horizontal(|ui| {
-                            ui.weak(format!("📜 {} lines", task.logs.len()));
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if ui
-                                        .small_button("📋")
-                                        .on_hover_text("Copy raw logs to clipboard")
-                                        .clicked()
-                                    {
-                                        ui.output_mut(|o| o.copied_text = task.logs.join("\n"));
-                                    }
-                                },
-                            );
-                        });
+                        // Red ✕ Button (Cancel if active, Remove if terminal)
+                        let x_btn = egui::Button::new(
+                            egui::RichText::new("✕").color(DANGER_RED).size(13.0),
+                        )
+                        .fill(BG_BTN_SECONDARY)
+                        .rounding(egui::Rounding::same(7.0));
 
-                        egui::Frame::canvas(ui.style())
-                            .inner_margin(egui::Margin::same(6.0))
-                            .show(ui, |ui| {
-                                egui::ScrollArea::vertical()
-                                    .id_salt(("task_raw_logs", task.id))
-                                    .max_height(150.0)
-                                    .auto_shrink([false, true])
-                                    .stick_to_bottom(true)
-                                    .show(ui, |ui| {
-                                        if task.logs.is_empty() {
-                                            ui.weak("Waiting for process output...");
-                                        } else {
-                                            for line in &task.logs {
-                                                ui.add(
-                                                    egui::Label::new(
-                                                        egui::RichText::new(line)
-                                                            .monospace()
-                                                            .size(11.5),
-                                                    )
-                                                    .wrap(),
-                                                );
-                                            }
-                                        }
-                                    });
-                            });
-                    }
+                        if ui
+                            .add_sized([34.0, 28.0], x_btn)
+                            .on_hover_text(if task.status.is_terminal() {
+                                "Remove from queue"
+                            } else {
+                                "Cancel & remove"
+                            })
+                            .clicked()
+                        {
+                            if !task.status.is_terminal() {
+                                cancel_id = Some(task.id);
+                            }
+                            remove_id = Some(task.id);
+                        }
+
+                        // Gold 📁 Open Folder Button
+                        let folder_btn = egui::Button::new(
+                            egui::RichText::new("📁").color(FOLDER_GOLD).size(13.5),
+                        )
+                        .fill(BG_BTN_SECONDARY)
+                        .rounding(egui::Rounding::same(7.0));
+
+                        if ui
+                            .add_sized([36.0, 28.0], folder_btn)
+                            .on_hover_text("Open output folder")
+                            .clicked()
+                        {
+                            let _ = std::process::Command::new("xdg-open")
+                                .arg(&task.config.save_dir)
+                                .spawn();
+                        }
+
+                        // Pause / Resume (Retry) Button
+                        if task.status.is_active() || task.status == TaskStatus::Queued {
+                            let pause_btn = egui::Button::new(
+                                egui::RichText::new("⏸ Pause")
+                                    .size(12.5)
+                                    .color(TEXT_PRIMARY),
+                            )
+                            .fill(BG_BTN_SECONDARY)
+                            .rounding(egui::Rounding::same(7.0));
+
+                            if ui.add_sized([74.0, 28.0], pause_btn).clicked() {
+                                cancel_id = Some(task.id);
+                            }
+                        } else if task.status != TaskStatus::Completed {
+                            let resume_btn = egui::Button::new(
+                                egui::RichText::new("▶ Resume")
+                                    .size(12.5)
+                                    .color(TEXT_PRIMARY),
+                            )
+                            .fill(BG_BTN_SECONDARY)
+                            .rounding(egui::Rounding::same(7.0));
+
+                            if ui.add_sized([80.0, 28.0], resume_btn).clicked() {
+                                retry_id = Some(task.id);
+                            }
+                        }
+                    });
                 });
 
-            ui.add_space(4.0);
+                ui.add_space(4.0);
+
+                // Card Row 2: Pill badges -> [yt-dlp] [240p] [Downloading]
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    Self::pill_badge(
+                        ui,
+                        task.config.engine.short_label(),
+                        BADGE_GRAY_BG,
+                        BADGE_GRAY_FG,
+                    );
+                    Self::pill_badge(
+                        ui,
+                        &task.config.quality.label(),
+                        BADGE_GRAY_BG,
+                        BADGE_GRAY_FG,
+                    );
+
+                    let (st_bg, st_fg, st_label) = match &task.status {
+                        TaskStatus::Queued => (BADGE_GRAY_BG, BADGE_GRAY_FG, "Queued".to_string()),
+                        TaskStatus::Starting => {
+                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Starting".to_string())
+                        }
+                        TaskStatus::Downloading => {
+                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Downloading".to_string())
+                        }
+                        TaskStatus::Merging => {
+                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Merging".to_string())
+                        }
+                        TaskStatus::Completed => {
+                            (BADGE_GREEN_BG, BADGE_GREEN_FG, "Completed".to_string())
+                        }
+                        TaskStatus::Failed(err) => (
+                            egui::Color32::from_rgb(60, 20, 24),
+                            DANGER_RED,
+                            format!("Failed: {}", err),
+                        ),
+                        TaskStatus::Cancelled => {
+                            (BADGE_GRAY_BG, BADGE_GRAY_FG, "Paused".to_string())
+                        }
+                    };
+                    Self::pill_badge(ui, &st_label, st_bg, st_fg);
+                });
+
+                ui.add_space(6.0);
+
+                // Card Row 3: Slim rounded progress bar with centered percentage
+                let pct_text = format!("{:.1}%", task.progress * 100.0);
+                ui.add(
+                    egui::ProgressBar::new(task.progress)
+                        .desired_height(15.0)
+                        .rounding(egui::Rounding::same(7.5))
+                        .fill(if task.status == TaskStatus::Completed {
+                            BADGE_GREEN_FG
+                        } else {
+                            ACCENT_BLUE
+                        })
+                        .text(egui::RichText::new(pct_text).size(11.0).strong()),
+                );
+
+                ui.add_space(5.0);
+
+                // Card Row 4: Telemetry footer -> ⚡ 995 KiB/s  🕒 ETA 00:59  |  https://...
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!("⚡ {}", task.speed))
+                            .monospace()
+                            .size(12.0)
+                            .color(TEXT_MUTED),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        egui::RichText::new(format!("🕒 {}", task.eta))
+                            .monospace()
+                            .size(12.0)
+                            .color(TEXT_MUTED),
+                    );
+                    ui.label(egui::RichText::new("|").color(BORDER_SUBTLE));
+                    ui.label(
+                        egui::RichText::new(&task.config.url)
+                            .monospace()
+                            .size(12.0)
+                            .color(TEXT_MUTED),
+                    );
+                });
+
+                ui.add_space(2.0);
+
+                // Card Row 5: Minimalist `▸ Log` disclosure toggle
+                let log_toggle_text = if task.show_raw_logs {
+                    format!("▾ Log ({})", task.logs.len())
+                } else {
+                    "▸ Log".to_string()
+                };
+                if ui
+                    .add(
+                        egui::Button::new(
+                            egui::RichText::new(log_toggle_text)
+                                .size(12.0)
+                                .color(TEXT_MUTED),
+                        )
+                        .frame(false),
+                    )
+                    .clicked()
+                {
+                    task.show_raw_logs = !task.show_raw_logs;
+                }
+
+                if task.show_raw_logs {
+                    ui.add_space(4.0);
+                    egui::Frame::none()
+                        .fill(BG_INPUT)
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+                        .rounding(egui::Rounding::same(8.0))
+                        .inner_margin(egui::Margin::same(8.0))
+                        .show(ui, |ui| {
+                            egui::ScrollArea::vertical()
+                                .id_salt(("task_raw_logs", task.id))
+                                .max_height(140.0)
+                                .auto_shrink([false, true])
+                                .stick_to_bottom(true)
+                                .show(ui, |ui| {
+                                    if task.logs.is_empty() {
+                                        ui.weak("Waiting for output...");
+                                    } else {
+                                        for line in &task.logs {
+                                            ui.add(
+                                                egui::Label::new(
+                                                    egui::RichText::new(line)
+                                                        .monospace()
+                                                        .size(11.5)
+                                                        .color(TEXT_MUTED),
+                                                )
+                                                .wrap(),
+                                            );
+                                        }
+                                    }
+                                });
+                        });
+                }
+            });
+
+            ui.add_space(8.0);
         }
 
         if let Some(id) = cancel_id {
@@ -1055,7 +1129,7 @@ impl M3u8FrontendApp {
                 task.segment_info = "-".to_string();
                 task.speed = "-".to_string();
                 task.eta = "-".to_string();
-                task.logs.push("[Retry] Re-queueing task...".to_string());
+                task.logs.push("[Resume] Re-queueing task...".to_string());
                 let binary_path = self.settings.active_binary_for(task.config.engine);
                 let _ = self.cmd_tx.send(ManagerCommand::Enqueue {
                     id: task.id,
@@ -1082,67 +1156,48 @@ fn sanitize_filename(name: &str) -> String {
         .to_string()
 }
 
-fn increment_save_name(current: &str, fallback_counter: &mut u64) -> String {
-    let trimmed = current.trim();
-    if let Ok(num) = trimmed.parse::<u64>() {
-        *fallback_counter = num + 1;
-        return (num + 1).to_string();
-    }
-
-    let digit_start = trimmed
-        .char_indices()
-        .rev()
-        .take_while(|(_, c)| c.is_ascii_digit())
-        .last()
-        .map(|(idx, _)| idx);
-
-    if let Some(idx) = digit_start {
-        let prefix = &trimmed[..idx];
-        let digits = &trimmed[idx..];
-        if let Ok(num) = digits.parse::<u64>() {
-            let width = digits.len();
-            return format!("{}{:0width$}", prefix, num + 1, width = width);
-        }
-    }
-
-    let next = *fallback_counter;
-    *fallback_counter += 1;
-    format!("{}_{}", trimmed, next)
-}
-
 impl eframe::App for M3u8FrontendApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_keyboard_zoom(ctx);
         self.process_engine_events();
 
-        egui::TopBottomPanel::top("top_header_bar").show(ctx, |ui| {
-            self.render_top_bar(ctx, ui);
-            if let Some((msg, is_err)) = &self.status_banner.clone() {
-                ui.separator();
-                ui.horizontal(|ui| {
-                    let color = if *is_err {
-                        egui::Color32::from_rgb(245, 100, 100)
-                    } else {
-                        egui::Color32::from_rgb(100, 215, 140)
-                    };
-                    ui.colored_label(color, msg);
-                    if ui.small_button("✖").clicked() {
-                        self.status_banner = None;
-                    }
-                });
-            }
-        });
+        egui::TopBottomPanel::top("top_header_bar")
+            .frame(
+                egui::Frame::none()
+                    .fill(BG_ROOT)
+                    .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .inner_margin(egui::Margin::symmetric(18.0, 10.0)),
+            )
+            .show(ctx, |ui| {
+                self.render_top_bar(ctx, ui);
+                if let Some((msg, is_err)) = &self.status_banner.clone() {
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        let color = if *is_err { DANGER_RED } else { BADGE_GREEN_FG };
+                        ui.colored_label(color, msg);
+                        if ui.small_button("✕").clicked() {
+                            self.status_banner = None;
+                        }
+                    });
+                }
+            });
 
-        egui::CentralPanel::default().show(ctx, |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("main_central_scroll")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    self.render_new_task_panel(ui);
-                    ui.add_space(10.0);
-                    self.render_queue_panel(ui);
-                });
-        });
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::none()
+                    .fill(BG_ROOT)
+                    .inner_margin(egui::Margin::symmetric(18.0, 14.0)),
+            )
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("main_central_scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        self.render_new_task_panel(ui);
+                        ui.add_space(14.0);
+                        self.render_queue_panel(ui);
+                    });
+            });
     }
 }
 
@@ -1151,10 +1206,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_increment_save_name() {
-        let mut counter = 2;
-        assert_eq!(increment_save_name("1", &mut counter), "2");
-        assert_eq!(increment_save_name("episode_01", &mut counter), "episode_02");
-        assert_eq!(increment_save_name("my_movie", &mut counter), "my_movie_2");
+    fn test_sanitize_filename() {
+        assert_eq!(sanitize_filename("Sample: Video/Test?"), "Sample_ Video_Test_");
     }
 }

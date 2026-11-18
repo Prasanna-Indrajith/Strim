@@ -65,16 +65,20 @@ pub fn parse_progress_line(line: &str) -> ParsedProgressLine {
     static RE_ETA: OnceLock<Regex> = OnceLock::new();
     static RE_YTDLP_ETA: OnceLock<Regex> = OnceLock::new();
 
-    let re_percent = RE_PERCENT.get_or_init(|| Regex::new(r"(\d{1,3}(?:\.\d+)?)%").unwrap());
-    let re_segments = RE_SEGMENTS.get_or_init(|| Regex::new(r"\b(\d+)/(\d+)\b").unwrap());
-    let re_ytdlp_frag =
-        RE_YTDLP_FRAG.get_or_init(|| Regex::new(r"\(frag\s+(\d+)/(\d+)\)").unwrap());
-    let re_speed =
-        RE_SPEED.get_or_init(|| Regex::new(r"(\d+(?:\.\d+)?\s*[KMGT]?i?B/s)").unwrap());
-    let re_eta = RE_ETA
-        .get_or_init(|| Regex::new(r"\b(\d{2}:\d{2}(?::\d{2})?/\d{2}:\d{2}(?::\d{2})?)\b").unwrap());
-    let re_ytdlp_eta =
-        RE_YTDLP_ETA.get_or_init(|| Regex::new(r"ETA\s+(\d{2}:\d{2}(?::\d{2})?)").unwrap());
+    let re_percent = RE_PERCENT
+        .get_or_init(|| Regex::new(r"(\d{1,3}(?:\.\d+)?)%").expect("valid percent regex"));
+    let re_segments =
+        RE_SEGMENTS.get_or_init(|| Regex::new(r"\b(\d+)/(\d+)\b").expect("valid segments regex"));
+    let re_ytdlp_frag = RE_YTDLP_FRAG
+        .get_or_init(|| Regex::new(r"\(frag\s+(\d+)/(\d+)\)").expect("valid ytdlp frag regex"));
+    let re_speed = RE_SPEED
+        .get_or_init(|| Regex::new(r"(\d+(?:\.\d+)?\s*[KMGT]?i?B/s)").expect("valid speed regex"));
+    let re_eta = RE_ETA.get_or_init(|| {
+        Regex::new(r"\b(\d{2}:\d{2}(?::\d{2})?/\d{2}:\d{2}(?::\d{2})?)\b")
+            .expect("valid eta regex")
+    });
+    let re_ytdlp_eta = RE_YTDLP_ETA
+        .get_or_init(|| Regex::new(r"ETA\s+(\d{2}:\d{2}(?::\d{2})?)").expect("valid ytdlp eta"));
 
     let mut out = ParsedProgressLine::default();
 
@@ -195,26 +199,27 @@ pub fn spawn_queue_engine(
                     else => break,
                 }
 
-                // Schedule pending tasks while under concurrency limit
+                // Schedule pending tasks while under concurrency limit (async-no-lock-await)
                 loop {
                     let active_count = active_cancels.lock().await.len();
-                    if active_count >= max_concurrent || queue.is_empty() {
+                    if active_count >= max_concurrent {
                         break;
                     }
-                    if let Some(job) = queue.pop_front() {
-                        let (cancel_tx, cancel_rx) = oneshot::channel::<()>();
-                        active_cancels.lock().await.insert(job.id, cancel_tx);
+                    let Some(job) = queue.pop_front() else {
+                        break;
+                    };
+                    let (cancel_tx, cancel_rx) = oneshot::channel::<()>();
+                    let job_id = job.id;
+                    active_cancels.lock().await.insert(job_id, cancel_tx);
 
-                        let evt_tx_clone = evt_tx.clone();
-                        let done_tx_clone = done_tx.clone();
-                        let ctx_clone = egui_ctx.clone();
+                    let evt_tx_clone = evt_tx.clone();
+                    let done_tx_clone = done_tx.clone();
+                    let ctx_clone = egui_ctx.clone();
 
-                        let job_id = job.id;
-                        tokio::spawn(async move {
-                            run_download_job(job, cancel_rx, evt_tx_clone, ctx_clone).await;
-                            let _ = done_tx_clone.send(job_id);
-                        });
-                    }
+                    tokio::spawn(async move {
+                        run_download_job(job, cancel_rx, evt_tx_clone, ctx_clone).await;
+                        let _ = done_tx_clone.send(job_id);
+                    });
                 }
             }
         });
