@@ -1,5 +1,5 @@
 use crate::command::build_cli_args;
-use crate::model::{DownloadConfig, TaskStatus};
+use crate::model::{DownloadConfig, FetchedMediaInfo, TaskStatus};
 use regex::Regex;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -21,6 +21,10 @@ pub enum ManagerCommand {
         id: Uuid,
     },
     SetMaxConcurrent(usize),
+    FetchInfo {
+        ytdlp_path: PathBuf,
+        config: DownloadConfig,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -40,6 +44,7 @@ pub enum TaskEvent {
         id: Uuid,
         line: String,
     },
+    MediaInfoResult(Result<FetchedMediaInfo, String>),
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -172,6 +177,15 @@ pub fn spawn_queue_engine(
                             }
                             ManagerCommand::SetMaxConcurrent(limit) => {
                                 max_concurrent = limit.max(1);
+                            }
+                            ManagerCommand::FetchInfo { ytdlp_path, config } => {
+                                let evt_tx_clone = evt_tx.clone();
+                                let ctx_clone = egui_ctx.clone();
+                                tokio::spawn(async move {
+                                    let res = run_fetch_media_info(ytdlp_path, config).await;
+                                    let _ = evt_tx_clone.send(TaskEvent::MediaInfoResult(res));
+                                    ctx_clone.request_repaint();
+                                });
                             }
                         }
                     }
@@ -416,6 +430,114 @@ async fn read_cr_lf_stream<R: AsyncRead + Unpin>(mut reader: R, tx: mpsc::Unboun
     }
 }
 
+async fn run_fetch_media_info(
+    ytdlp_path: PathBuf,
+    config: DownloadConfig,
+) -> Result<FetchedMediaInfo, String> {
+    let mut args = vec![
+        "--dump-single-json".to_string(),
+        "--no-playlist".to_string(),
+        "--no-warnings".to_string(),
+    ];
+
+    for header in &config.headers {
+        if header.enabled && !header.key.trim().is_empty() {
+            args.push("--add-header".to_string());
+            args.push(header.to_cli_header());
+        }
+    }
+
+    if !config.cookies_from_browser.trim().is_empty() {
+        args.push("--cookies-from-browser".to_string());
+        args.push(config.cookies_from_browser.trim().to_string());
+    }
+
+    args.push(config.url.trim().to_string());
+
+    let output = Command::new(&ytdlp_path)
+        .args(&args)
+        .stdin(Stdio::null())
+        .output()
+        .await
+        .map_err(|e| format!("Failed to run yt-dlp: {}", e))?;
+
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        let first_line = err
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("Unknown yt-dlp error");
+        return Err(first_line.to_string());
+    }
+
+    let json_str = String::from_utf8_lossy(&output.stdout);
+    parse_ytdlp_info_json(&json_str)
+}
+
+pub fn parse_ytdlp_info_json(json_str: &str) -> Result<FetchedMediaInfo, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(json_str).map_err(|e| format!("Invalid JSON from yt-dlp: {}", e))?;
+
+    let title = v
+        .get("title")
+        .and_then(|x| x.as_str())
+        .unwrap_or("Untitled")
+        .to_string();
+
+    let uploader = v
+        .get("uploader")
+        .or_else(|| v.get("channel"))
+        .and_then(|x| x.as_str())
+        .unwrap_or("-")
+        .to_string();
+
+    let extractor = v
+        .get("extractor_key")
+        .or_else(|| v.get("extractor"))
+        .and_then(|x| x.as_str())
+        .unwrap_or("Generic")
+        .to_string();
+
+    let duration_secs = v
+        .get("duration")
+        .and_then(|x| x.as_f64())
+        .map(|d| d.round() as u64);
+
+    let duration_str = match duration_secs {
+        Some(secs) => {
+            let h = secs / 3600;
+            let m = (secs % 3600) / 60;
+            let s = secs % 60;
+            if h > 0 {
+                format!("{:02}:{:02}:{:02}", h, m, s)
+            } else {
+                format!("{:02}:{:02}", m, s)
+            }
+        }
+        None => "Live / Unknown".to_string(),
+    };
+
+    let mut resolutions = Vec::new();
+    if let Some(formats) = v.get("formats").and_then(|f| f.as_array()) {
+        for fmt in formats {
+            if let Some(h) = fmt.get("height").and_then(|h| h.as_u64()) {
+                if h >= 144 && !resolutions.contains(&h) {
+                    resolutions.push(h);
+                }
+            }
+        }
+    }
+    resolutions.sort_unstable_by(|a, b| b.cmp(a));
+
+    Ok(FetchedMediaInfo {
+        title,
+        uploader,
+        duration_str,
+        extractor,
+        resolutions,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -449,5 +571,25 @@ mod tests {
         assert_eq!(parsed.segment_info.as_deref(), Some("17/40"));
         assert_eq!(parsed.speed.as_deref(), Some("8.50MiB/s"));
         assert_eq!(parsed.eta.as_deref(), Some("ETA 00:08"));
+    }
+
+    #[test]
+    fn test_parse_ytdlp_info_json() {
+        let sample = r#"{
+            "title": "Sample Rust Video",
+            "uploader": "RustChannel",
+            "extractor_key": "Youtube",
+            "duration": 185.0,
+            "formats": [
+                {"format_id": "1", "height": 720},
+                {"format_id": "2", "height": 1080},
+                {"format_id": "3", "height": 480}
+            ]
+        }"#;
+        let info = parse_ytdlp_info_json(sample).unwrap();
+        assert_eq!(info.title, "Sample Rust Video");
+        assert_eq!(info.uploader, "RustChannel");
+        assert_eq!(info.duration_str, "03:05");
+        assert_eq!(info.resolutions, vec![1080, 720, 480]);
     }
 }

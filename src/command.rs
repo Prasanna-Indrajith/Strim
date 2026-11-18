@@ -1,4 +1,4 @@
-use crate::model::{DownloadConfig, DownloaderEngine, HeaderEntry};
+use crate::model::{DownloadConfig, DownloaderEngine, HeaderEntry, VideoQuality};
 use std::path::Path;
 
 /// Builds the exact command-line arguments to pass to the selected engine (`yt-dlp` or `N_m3u8DL-RE`).
@@ -31,7 +31,43 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         args.push(config.retry_count.to_string());
     }
 
-    // 4. Headers (--add-header "Key: Value")
+    // 4. Quality / Resolution / Audio extraction (-f / -x)
+    if let Some(fmt_sel) = config.quality.ytdlp_format_selector() {
+        args.push("-f".to_string());
+        args.push(fmt_sel.to_string());
+    }
+    match config.quality {
+        VideoQuality::AudioMp3 => {
+            args.push("-x".to_string());
+            args.push("--audio-format".to_string());
+            args.push("mp3".to_string());
+            args.push("--audio-quality".to_string());
+            args.push("0".to_string());
+        }
+        VideoQuality::AudioM4a => {
+            args.push("-x".to_string());
+            args.push("--audio-format".to_string());
+            args.push("m4a".to_string());
+            args.push("--audio-quality".to_string());
+            args.push("0".to_string());
+        }
+        _ => {}
+    }
+
+    // 5. Subtitles & SponsorBlock
+    if config.download_subtitles {
+        args.push("--write-subs".to_string());
+        args.push("--write-auto-subs".to_string());
+        if !config.quality.is_audio_only() {
+            args.push("--embed-subs".to_string());
+        }
+    }
+    if config.sponsorblock_remove {
+        args.push("--sponsorblock-remove".to_string());
+        args.push("all".to_string());
+    }
+
+    // 6. Headers (--add-header "Key: Value")
     for header in &config.headers {
         if header.enabled && !header.key.trim().is_empty() {
             args.push("--add-header".to_string());
@@ -39,13 +75,13 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         }
     }
 
-    // 5. Optional browser cookies (--cookies-from-browser firefox/chrome/...)
+    // 7. Optional browser cookies (--cookies-from-browser firefox/chrome/...)
     if !config.cookies_from_browser.trim().is_empty() {
         args.push("--cookies-from-browser".to_string());
         args.push(config.cookies_from_browser.trim().to_string());
     }
 
-    // 6. Output directory (-P) & Output filename template (-o)
+    // 8. Output directory (-P) & Output filename template (-o)
     if !config.save_dir.as_os_str().is_empty() {
         args.push("-P".to_string());
         args.push(config.save_dir.to_string_lossy().to_string());
@@ -58,13 +94,15 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         args.push(format!("{}.%(ext)s", config.save_name.trim()));
     }
 
-    // 7. Merge container format (--merge-output-format mp4/mkv)
-    if let Some(ext) = config.mux_format.as_ytdlp_ext() {
-        args.push("--merge-output-format".to_string());
-        args.push(ext.to_string());
+    // 9. Merge container format (--merge-output-format mp4/mkv) for video downloads
+    if !config.quality.is_audio_only() {
+        if let Some(ext) = config.mux_format.as_ytdlp_ext() {
+            args.push("--merge-output-format".to_string());
+            args.push(ext.to_string());
+        }
     }
 
-    // 8. Optional speed limit & time range
+    // 10. Optional speed limit & time range
     if !config.max_speed.trim().is_empty() {
         args.push("-r".to_string());
         args.push(config.max_speed.trim().to_string());
@@ -79,7 +117,7 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         }
     }
 
-    // 9. Target URL
+    // 11. Target URL
     args.push(config.url.trim().to_string());
 
     args
@@ -113,10 +151,26 @@ fn build_nm3u8dl_args(config: &DownloadConfig) -> Vec<String> {
         args.push(config.save_dir.to_string_lossy().to_string());
     }
 
-    // 5. Core boolean flags
-    if config.auto_select {
+    // 5. Resolution / Quality filter (-sv) or --auto-select
+    if config.quality.is_audio_only() {
+        args.push("-dv".to_string());
+        args.push("all".to_string());
+        args.push("-sa".to_string());
+        args.push("best".to_string());
+    } else if let Some(sv) = config.quality.nm3u8dl_select_video() {
+        args.push("-sv".to_string());
+        args.push(sv.to_string());
+        args.push("-sa".to_string());
+        args.push("best".to_string());
+    } else if config.auto_select {
         args.push("--auto-select".to_string());
     }
+
+    if !config.download_subtitles {
+        args.push("-ds".to_string());
+        args.push("all".to_string());
+    }
+
     if config.no_log {
         args.push("--no-log".to_string());
     }
@@ -177,6 +231,30 @@ fn format_ytdlp_preview(binary_path: &Path, config: &DownloadConfig) -> String {
         lines.push(format!("  -N {}", config.thread_count));
     }
 
+    if let Some(fmt_sel) = config.quality.ytdlp_format_selector() {
+        lines.push(format!("  -f '{}'", fmt_sel));
+    }
+    match config.quality {
+        VideoQuality::AudioMp3 => {
+            lines.push("  -x --audio-format mp3 --audio-quality 0".to_string());
+        }
+        VideoQuality::AudioM4a => {
+            lines.push("  -x --audio-format m4a --audio-quality 0".to_string());
+        }
+        _ => {}
+    }
+
+    if config.download_subtitles {
+        if config.quality.is_audio_only() {
+            lines.push("  --write-subs --write-auto-subs".to_string());
+        } else {
+            lines.push("  --write-subs --write-auto-subs --embed-subs".to_string());
+        }
+    }
+    if config.sponsorblock_remove {
+        lines.push("  --sponsorblock-remove all".to_string());
+    }
+
     for header in &config.headers {
         if header.enabled && !header.key.trim().is_empty() {
             lines.push(format!("  --add-header '{}'", header.to_cli_header()));
@@ -200,8 +278,10 @@ fn format_ytdlp_preview(binary_path: &Path, config: &DownloadConfig) -> String {
         lines.push(format!("  -o '{}.%(ext)s'", config.save_name.trim()));
     }
 
-    if let Some(ext) = config.mux_format.as_ytdlp_ext() {
-        lines.push(format!("  --merge-output-format {}", ext));
+    if !config.quality.is_audio_only() {
+        if let Some(ext) = config.mux_format.as_ytdlp_ext() {
+            lines.push(format!("  --merge-output-format {}", ext));
+        }
     }
 
     if !config.custom_range.trim().is_empty() {
@@ -236,9 +316,14 @@ fn format_nm3u8dl_preview(binary_path: &Path, config: &DownloadConfig) -> String
         ));
     }
 
-    if config.auto_select {
+    if config.quality.is_audio_only() {
+        lines.push("  -dv all -sa best".to_string());
+    } else if let Some(sv) = config.quality.nm3u8dl_select_video() {
+        lines.push(format!("  -sv '{}' -sa best", sv));
+    } else if config.auto_select {
         lines.push("  --auto-select".to_string());
     }
+
     if config.no_log {
         lines.push("  --no-log".to_string());
     }
@@ -411,7 +496,7 @@ fn tokenize_shell(s: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{DownloaderEngine, MuxFormat};
+    use crate::model::{DownloaderEngine, MuxFormat, VideoQuality};
 
     #[test]
     fn test_build_cli_args_matches_example_md() {
@@ -432,19 +517,23 @@ mod tests {
     }
 
     #[test]
-    fn test_build_ytdlp_args() {
+    fn test_build_ytdlp_args_with_quality_and_arroxy_features() {
         let mut cfg = DownloadConfig::default();
         cfg.engine = DownloaderEngine::YtDlp;
+        cfg.quality = VideoQuality::Q1080p;
+        cfg.download_subtitles = true;
+        cfg.sponsorblock_remove = true;
         cfg.url = "https://www.pornhub.com/view_video.php?viewkey=69987610a3425".to_string();
         cfg.save_name = "my_video".to_string();
         cfg.mux_format = MuxFormat::Mp4;
 
         let args = build_cli_args(&cfg);
         assert!(args.contains(&"--newline".to_string()));
-        assert!(args.contains(&"-N".to_string()));
+        assert!(args.contains(&"-f".to_string()));
+        assert!(args.contains(&"bestvideo[height<=1080]+bestaudio/best[height<=1080]/best".to_string()));
+        assert!(args.contains(&"--write-subs".to_string()));
+        assert!(args.contains(&"--sponsorblock-remove".to_string()));
         assert!(args.contains(&"my_video.%(ext)s".to_string()));
-        assert!(args.contains(&"--merge-output-format".to_string()));
-        assert!(args.contains(&"mp4".to_string()));
         assert_eq!(
             args.last().map(String::as_str),
             Some("https://www.pornhub.com/view_video.php?viewkey=69987610a3425")

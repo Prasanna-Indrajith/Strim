@@ -72,3 +72,7 @@
   - Auto-discovers `yt-dlp` across `~/.ytdlp-venv/bin/yt-dlp`, `~/.local/bin/yt-dlp`, and system `PATH`, and `N_m3u8DL-RE` across `./untrack/N_m3u8DL-RE`, `~/.local/bin/N_m3u8DL-RE`, and `PATH`.
   - Added `yt-dlp` argument builder (`--newline`, `--progress`, `-N <threads>`, `--add-header`, `--cookies-from-browser`, `-P <save_dir>`, `-o <name>.%(ext)s`, `--merge-output-format`, `--download-sections`) and real-time `yt-dlp` progress/fragment/ETA parser.
   - Added **Auto Page Title** (`%(title)s.%(ext)s`) and **Browser Cookies** (`Firefox`, `Chrome`, `Chromium`, `Brave`) controls when `yt-dlp` is active.
+- [x] **3.6 Arroxy-Inspired Features (Quality Picker, Fetch Info Preview, Subtitles & SponsorBlock)**:
+  - **Quality / Resolution & Audio Selector**: Added `VideoQuality` dropdown (`Best Available`, `4K 2160p`, `2K 1440p`, `1080p Full HD`, `720p HD`, `480p SD`, `Audio Only (MP3)`, `Audio Only (M4A)`) translating to `yt-dlp` `-f` / `-x --audio-format` and `N_m3u8DL-RE` `-sv` / `-dv` filters.
+  - **Fetch Video Info Preview (`yt-dlp --dump-single-json`)**: Added a `🔍 Fetch Info` button next to the URL input that asynchronously queries video metadata and renders an inline preview card with the video title, duration, uploader, site extractor, one-click **"Use Title as Output Name"**, and clickable detected resolution pills (`2160p`, `1080p`, `720p`, etc.).
+  - **Subtitles & SponsorBlock Toggles**: Added `💬 Subtitles` (`--write-subs --write-auto-subs --embed-subs`) and `⏭ SponsorBlock` (`--sponsorblock-remove all`) checkboxes.

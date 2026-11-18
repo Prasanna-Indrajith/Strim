@@ -3,7 +3,7 @@ use crate::config::AppSettings;
 use crate::engine::{spawn_queue_engine, ManagerCommand, TaskEvent};
 use crate::model::{
     default_example_headers, is_binary_available, DownloadConfig, DownloadTask, DownloaderEngine,
-    HeaderEntry, HeaderPreset, MuxFormat, TaskStatus,
+    FetchedMediaInfo, HeaderEntry, HeaderPreset, MuxFormat, TaskStatus, VideoQuality,
 };
 use eframe::egui;
 use tokio::sync::mpsc;
@@ -18,6 +18,10 @@ pub struct M3u8FrontendApp {
     pub selected_preset_idx: usize,
     pub status_banner: Option<(String, bool)>, // (message, is_error)
     pub next_auto_index: u64,
+
+    // Fetched Video Info preview state (Arroxy-style)
+    pub is_fetching_info: bool,
+    pub fetched_info: Option<FetchedMediaInfo>,
 
     // Queue & logs state
     pub tasks: Vec<DownloadTask>,
@@ -51,6 +55,8 @@ impl M3u8FrontendApp {
             selected_preset_idx: 0,
             status_banner: None,
             next_auto_index: 2,
+            is_fetching_info: false,
+            fetched_info: None,
             tasks: Vec::new(),
             selected_task_id: None,
             auto_scroll_logs: true,
@@ -72,7 +78,7 @@ impl M3u8FrontendApp {
     }
 
     fn set_ui_scale(&mut self, ctx: &egui::Context, new_scale: f32) {
-        let clamped = (new_scale * 20.0).round() / 20.0; // snap to 5% increments
+        let clamped = (new_scale * 20.0).round() / 20.0;
         let clamped = clamped.clamp(0.75, 2.25);
         self.settings.ui_scale = clamped;
         ctx.set_zoom_factor(clamped);
@@ -140,8 +146,52 @@ impl M3u8FrontendApp {
                         task.logs.push(line);
                     }
                 }
+                TaskEvent::MediaInfoResult(res) => {
+                    self.is_fetching_info = false;
+                    match res {
+                        Ok(info) => {
+                            self.status_banner = Some((
+                                format!("Fetched media info: '{}'", info.title),
+                                false,
+                            ));
+                            self.fetched_info = Some(info);
+                        }
+                        Err(err) => {
+                            self.status_banner =
+                                Some((format!("Fetch Info failed: {}", err), true));
+                        }
+                    }
+                }
             }
         }
+    }
+
+    fn trigger_fetch_info(&mut self) {
+        let trimmed_url = self.draft.url.trim().to_string();
+        if trimmed_url.is_empty() {
+            self.status_banner = Some((
+                "Please enter a video URL first before fetching info.".to_string(),
+                true,
+            ));
+            return;
+        }
+
+        if trimmed_url.contains(" -H ")
+            || trimmed_url.contains(" --add-header ")
+            || trimmed_url.starts_with("curl ")
+            || trimmed_url.contains('\n')
+        {
+            self.apply_smart_paste(&trimmed_url);
+        }
+
+        self.is_fetching_info = true;
+        self.fetched_info = None;
+        self.status_banner = Some(("Fetching video metadata via yt-dlp...".to_string(), false));
+
+        let _ = self.cmd_tx.send(ManagerCommand::FetchInfo {
+            ytdlp_path: self.settings.ytdlp_binary_path.clone(),
+            config: self.draft.clone(),
+        });
     }
 
     fn enqueue_current_draft(&mut self) {
@@ -162,7 +212,6 @@ impl M3u8FrontendApp {
             self.apply_smart_paste(&trimmed_url);
         }
 
-        // Strip trailing file extension if user accidentally typed "my_video.mp4"
         let clean_name = self
             .draft
             .save_name
@@ -170,6 +219,8 @@ impl M3u8FrontendApp {
             .trim_end_matches(".mp4")
             .trim_end_matches(".mkv")
             .trim_end_matches(".ts")
+            .trim_end_matches(".mp3")
+            .trim_end_matches(".m4a")
             .trim()
             .to_string();
 
@@ -190,7 +241,12 @@ impl M3u8FrontendApp {
         let mut task_config = self.draft.clone();
         task_config.url = task_config.url.trim().to_string();
         if self.draft.use_auto_title {
-            task_config.save_name = "Auto Title".to_string();
+            task_config.save_name = self
+                .fetched_info
+                .as_ref()
+                .map(|i| sanitize_filename(&i.title))
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "Auto Title".to_string());
         }
 
         let binary_path = self.settings.active_binary_for(task_config.engine);
@@ -206,16 +262,17 @@ impl M3u8FrontendApp {
             config: task_config,
         });
 
-        // Increment output name for the next download if Auto +1 is checked
         if self.settings.auto_increment_name && !self.draft.use_auto_title {
             self.draft.save_name = increment_save_name(&final_name, &mut self.next_auto_index);
         }
 
         self.draft.url.clear();
+        self.fetched_info = None;
         self.status_banner = Some((
             format!(
-                "Queued '{}' via {}.",
+                "Queued '{}' ({}) via {}.",
                 final_name,
+                self.draft.quality.label(),
                 self.draft.engine.short_label()
             ),
             false,
@@ -250,7 +307,6 @@ impl M3u8FrontendApp {
             ui.heading("🎬 Video & M3U8 Downloader");
             ui.separator();
 
-            // Active Engine Binary status badge
             let active_bin = self.settings.active_binary_for(self.draft.engine);
             let bin_ok = is_binary_available(&active_bin);
             let status_color = if bin_ok {
@@ -323,7 +379,6 @@ impl M3u8FrontendApp {
 
             ui.separator();
 
-            // Max concurrent jobs
             ui.label("Concurrent:");
             let mut max_c = self.settings.max_concurrent;
             if ui
@@ -445,9 +500,10 @@ impl M3u8FrontendApp {
 
                 let avail_w = ui.available_width();
                 let label_w = 115.0;
-                let right_controls_w = 175.0;
+                let fetch_btn_w = 115.0;
+                let add_btn_w = 145.0;
 
-                // Row 1: Video / Stream URL
+                // Row 1: Video / Stream URL + Fetch Info + Add to Queue
                 ui.horizontal(|ui| {
                     let url_label = match self.draft.engine {
                         DownloaderEngine::YtDlp => "Video / M3U8 URL:",
@@ -460,14 +516,15 @@ impl M3u8FrontendApp {
 
                     let hint = match self.draft.engine {
                         DownloaderEngine::YtDlp => {
-                            "Paste webpage URL (e.g. https://www.pornhub.com/view_video.php?viewkey=...) or .m3u8 URL"
+                            "Paste webpage URL (YouTube, Pornhub, etc.) or .m3u8 URL"
                         }
                         DownloaderEngine::Nm3u8dlRe => {
                             "https://.../master.m3u8 (or paste full cURL command here)"
                         }
                     };
 
-                    let url_w = (avail_w - label_w - right_controls_w - 24.0).max(160.0);
+                    let url_w =
+                        (avail_w - label_w - fetch_btn_w - add_btn_w - 32.0).max(140.0);
                     let url_res = ui.add_sized(
                         [url_w, 26.0],
                         egui::TextEdit::singleline(&mut self.draft.url).hint_text(hint),
@@ -476,6 +533,24 @@ impl M3u8FrontendApp {
                         self.enqueue_current_draft();
                     }
 
+                    // Feature 2: Arroxy-style "Fetch Video Info" button
+                    ui.add_enabled_ui(!self.is_fetching_info, |ui| {
+                        let fetch_label = if self.is_fetching_info {
+                            "⏳ Fetching..."
+                        } else {
+                            "🔍 Fetch Info"
+                        };
+                        if ui
+                            .add_sized([fetch_btn_w, 28.0], egui::Button::new(fetch_label))
+                            .on_hover_text(
+                                "Fetch video title, duration, and available resolutions via yt-dlp -J",
+                            )
+                            .clicked()
+                        {
+                            self.trigger_fetch_info();
+                        }
+                    });
+
                     let add_btn = egui::Button::new(
                         egui::RichText::new("⬇ Add to Queue")
                             .strong()
@@ -483,19 +558,75 @@ impl M3u8FrontendApp {
                     )
                     .fill(egui::Color32::from_rgb(45, 130, 220));
 
-                    if ui.add_sized([right_controls_w, 28.0], add_btn).clicked() {
+                    if ui.add_sized([add_btn_w, 28.0], add_btn).clicked() {
                         self.enqueue_current_draft();
                     }
                 });
 
-                // Row 2: Output File Name + Format + Auto-increment
+                // Fetched Media Info Preview Card (if available)
+                if let Some(info) = self.fetched_info.clone() {
+                    ui.add_space(4.0);
+                    egui::Frame::canvas(ui.style())
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(80, 175, 255),
+                        ))
+                        .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.colored_label(
+                                    egui::Color32::from_rgb(110, 200, 255),
+                                    egui::RichText::new(format!("🎬 {}", info.title)).strong(),
+                                );
+                                ui.separator();
+                                ui.label(format!("⏱ {}", info.duration_str));
+                                ui.separator();
+                                ui.label(format!("👤 {}", info.uploader));
+                                ui.separator();
+                                ui.label(format!("🌐 {}", info.extractor));
+
+                                if ui
+                                    .small_button("Use Title as Output Name")
+                                    .on_hover_text("Copy this video's title into the Output Name box")
+                                    .clicked()
+                                {
+                                    self.draft.save_name = sanitize_filename(&info.title);
+                                    self.draft.use_auto_title = false;
+                                }
+                                if ui.small_button("✖").clicked() {
+                                    self.fetched_info = None;
+                                }
+                            });
+
+                            if !info.resolutions.is_empty() {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.weak("Detected Resolutions (click to select):");
+                                    for &res_h in &info.resolutions {
+                                        let label = format!("{}p", res_h);
+                                        if ui.small_button(&label).clicked() {
+                                            self.draft.quality = match res_h {
+                                                h if h >= 2160 => VideoQuality::Q2160p,
+                                                h if h >= 1440 => VideoQuality::Q1440p,
+                                                h if h >= 1080 => VideoQuality::Q1080p,
+                                                h if h >= 720 => VideoQuality::Q720p,
+                                                _ => VideoQuality::Q480p,
+                                            };
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    ui.add_space(4.0);
+                }
+
+                // Row 2: Output File Name + Quality/Resolution Selector + Format + Auto-increment
                 ui.horizontal_wrapped(|ui| {
                     ui.add_sized(
                         [label_w, 24.0],
                         egui::Label::new(egui::RichText::new("Output Name:").strong()),
                     );
 
-                    let name_w = ((avail_w - label_w) * 0.34).clamp(145.0, 320.0);
+                    let name_w = ((avail_w - label_w) * 0.28).clamp(135.0, 280.0);
                     ui.add_enabled_ui(!self.draft.use_auto_title, |ui| {
                         let name_res = ui.add_sized(
                             [name_w, 26.0],
@@ -507,11 +638,15 @@ impl M3u8FrontendApp {
                         }
                     });
 
-                    let ext = match self.draft.mux_format {
-                        MuxFormat::Mp4 => ".mp4",
-                        MuxFormat::Mkv => ".mkv",
-                        MuxFormat::Ts => ".ts",
-                        MuxFormat::None => "",
+                    let ext = match self.draft.quality {
+                        VideoQuality::AudioMp3 => ".mp3",
+                        VideoQuality::AudioM4a => ".m4a",
+                        _ => match self.draft.mux_format {
+                            MuxFormat::Mp4 => ".mp4",
+                            MuxFormat::Mkv => ".mkv",
+                            MuxFormat::Ts => ".ts",
+                            MuxFormat::None => "",
+                        },
                     };
                     if !ext.is_empty() {
                         ui.label(
@@ -522,8 +657,10 @@ impl M3u8FrontendApp {
                     }
 
                     if self.draft.engine == DownloaderEngine::YtDlp {
-                        ui.checkbox(&mut self.draft.use_auto_title, "Auto Page Title")
-                            .on_hover_text("Use yt-dlp %(title)s.%(ext)s from the webpage instead of a custom name");
+                        ui.checkbox(&mut self.draft.use_auto_title, "Auto Title")
+                            .on_hover_text(
+                                "Use yt-dlp %(title)s.%(ext)s from the webpage instead of a custom name",
+                            );
                     }
 
                     ui.add_enabled_ui(!self.draft.use_auto_title, |ui| {
@@ -546,19 +683,45 @@ impl M3u8FrontendApp {
                     });
 
                     ui.separator();
-                    ui.label("Format:");
-                    egui::ComboBox::from_id_salt("mux_format_combo")
-                        .selected_text(self.draft.mux_format.label())
+
+                    // Feature 1: Quality / Resolution & Audio-Only Selector
+                    ui.label("🎞 Quality:");
+                    egui::ComboBox::from_id_salt("quality_combo")
+                        .selected_text(self.draft.quality.label())
                         .show_ui(ui, |ui| {
-                            for fmt in [
-                                MuxFormat::Mp4,
-                                MuxFormat::Mkv,
-                                MuxFormat::Ts,
-                                MuxFormat::None,
+                            for q in [
+                                VideoQuality::Best,
+                                VideoQuality::Q2160p,
+                                VideoQuality::Q1440p,
+                                VideoQuality::Q1080p,
+                                VideoQuality::Q720p,
+                                VideoQuality::Q480p,
+                                VideoQuality::AudioMp3,
+                                VideoQuality::AudioM4a,
                             ] {
-                                ui.selectable_value(&mut self.draft.mux_format, fmt, fmt.label());
+                                ui.selectable_value(&mut self.draft.quality, q, q.label());
                             }
                         });
+
+                    if !self.draft.quality.is_audio_only() {
+                        ui.label("Container:");
+                        egui::ComboBox::from_id_salt("mux_format_combo")
+                            .selected_text(self.draft.mux_format.label())
+                            .show_ui(ui, |ui| {
+                                for fmt in [
+                                    MuxFormat::Mp4,
+                                    MuxFormat::Mkv,
+                                    MuxFormat::Ts,
+                                    MuxFormat::None,
+                                ] {
+                                    ui.selectable_value(
+                                        &mut self.draft.mux_format,
+                                        fmt,
+                                        fmt.label(),
+                                    );
+                                }
+                            });
+                    }
                 });
 
                 // Row 3: Output Folder
@@ -591,11 +754,11 @@ impl M3u8FrontendApp {
 
                 ui.add_space(2.0);
 
-                // Row 4: Engine-specific Options & Performance Controls
+                // Row 4: Engine-specific Options, Subtitles, SponsorBlock & Performance Controls
                 ui.horizontal_wrapped(|ui| {
                     match self.draft.engine {
                         DownloaderEngine::YtDlp => {
-                            ui.label("Concurrent Fragments (-N):");
+                            ui.label("Fragments (-N):");
                             ui.add(
                                 egui::DragValue::new(&mut self.draft.thread_count).range(1..=32),
                             );
@@ -604,7 +767,22 @@ impl M3u8FrontendApp {
                             ui.add(egui::DragValue::new(&mut self.draft.retry_count).range(1..=30));
 
                             ui.separator();
-                            ui.label("Browser Cookies:");
+
+                            // Feature 3: Subtitles & SponsorBlock checkboxes
+                            ui.checkbox(&mut self.draft.download_subtitles, "💬 Subtitles")
+                                .on_hover_text(
+                                    "Download and embed subtitles (--write-subs --write-auto-subs --embed-subs)",
+                                );
+                            ui.checkbox(
+                                &mut self.draft.sponsorblock_remove,
+                                "⏭ SponsorBlock",
+                            )
+                            .on_hover_text(
+                                "Automatically remove sponsor/intro/outro segments (--sponsorblock-remove all)",
+                            );
+
+                            ui.separator();
+                            ui.label("Cookies:");
                             egui::ComboBox::from_id_salt("cookies_browser_combo")
                                 .selected_text(if self.draft.cookies_from_browser.is_empty() {
                                     "None"
@@ -639,6 +817,7 @@ impl M3u8FrontendApp {
                                 &mut self.draft.concurrent_download,
                                 "-mt (Concurrent A/V)",
                             );
+                            ui.checkbox(&mut self.draft.download_subtitles, "💬 Subtitles");
                             ui.checkbox(&mut self.draft.del_after_done, "--del-after-done");
 
                             ui.separator();
@@ -879,7 +1058,7 @@ impl M3u8FrontendApp {
             ui.vertical_centered(|ui| {
                 ui.add_space(16.0);
                 ui.weak(
-                    "No downloads in queue. Paste a video page or M3U8 URL above, then click 'Add to Queue'.",
+                    "No downloads in queue. Paste a video page or M3U8 URL above, optionally click 'Fetch Info', then click 'Add to Queue'.",
                 );
                 ui.add_space(16.0);
             });
@@ -907,20 +1086,25 @@ impl M3u8FrontendApp {
 
                     frame.show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
-                            let ext = match task.config.mux_format {
-                                MuxFormat::Mp4 => ".mp4",
-                                MuxFormat::Mkv => ".mkv",
-                                MuxFormat::Ts => ".ts",
-                                MuxFormat::None => "",
+                            let ext = match task.config.quality {
+                                VideoQuality::AudioMp3 => ".mp3",
+                                VideoQuality::AudioM4a => ".m4a",
+                                _ => match task.config.mux_format {
+                                    MuxFormat::Mp4 => ".mp4",
+                                    MuxFormat::Mkv => ".mkv",
+                                    MuxFormat::Ts => ".ts",
+                                    MuxFormat::None => "",
+                                },
                             };
                             if ui
                                 .selectable_label(
                                     is_selected,
                                     egui::RichText::new(format!(
-                                        "📄 {}{}  [{}]",
+                                        "📄 {}{}  [{} • {}]",
                                         task.config.save_name,
                                         ext,
-                                        task.config.engine.short_label()
+                                        task.config.engine.short_label(),
+                                        task.config.quality.label()
                                     ))
                                     .strong(),
                                 )
@@ -1087,6 +1271,17 @@ impl M3u8FrontendApp {
                 }
             });
     }
+}
+
+fn sanitize_filename(name: &str) -> String {
+    name.chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            _ => c,
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 fn increment_save_name(current: &str, fallback_counter: &mut u64) -> String {

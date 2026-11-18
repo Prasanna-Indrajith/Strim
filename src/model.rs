@@ -31,6 +31,82 @@ impl DownloaderEngine {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VideoQuality {
+    Best,
+    Q2160p,
+    Q1440p,
+    Q1080p,
+    Q720p,
+    Q480p,
+    AudioMp3,
+    AudioM4a,
+}
+
+impl Default for VideoQuality {
+    fn default() -> Self {
+        VideoQuality::Best
+    }
+}
+
+impl VideoQuality {
+    pub fn label(&self) -> &'static str {
+        match self {
+            VideoQuality::Best => "Best Available",
+            VideoQuality::Q2160p => "4K (2160p)",
+            VideoQuality::Q1440p => "2K (1440p)",
+            VideoQuality::Q1080p => "1080p Full HD",
+            VideoQuality::Q720p => "720p HD",
+            VideoQuality::Q480p => "480p SD",
+            VideoQuality::AudioMp3 => "Audio Only (MP3)",
+            VideoQuality::AudioM4a => "Audio Only (M4A)",
+        }
+    }
+
+    pub fn is_audio_only(&self) -> bool {
+        matches!(self, VideoQuality::AudioMp3 | VideoQuality::AudioM4a)
+    }
+
+    pub fn ytdlp_format_selector(&self) -> Option<&'static str> {
+        match self {
+            VideoQuality::Best => None,
+            VideoQuality::Q2160p => {
+                Some("bestvideo[height<=2160]+bestaudio/best[height<=2160]/best")
+            }
+            VideoQuality::Q1440p => {
+                Some("bestvideo[height<=1440]+bestaudio/best[height<=1440]/best")
+            }
+            VideoQuality::Q1080p => {
+                Some("bestvideo[height<=1080]+bestaudio/best[height<=1080]/best")
+            }
+            VideoQuality::Q720p => Some("bestvideo[height<=720]+bestaudio/best[height<=720]/best"),
+            VideoQuality::Q480p => Some("bestvideo[height<=480]+bestaudio/best[height<=480]/best"),
+            VideoQuality::AudioMp3 | VideoQuality::AudioM4a => Some("bestaudio/best"),
+        }
+    }
+
+    pub fn nm3u8dl_select_video(&self) -> Option<&'static str> {
+        match self {
+            VideoQuality::Best => None,
+            VideoQuality::Q2160p => Some("res=\"2160|3840x\":for=best"),
+            VideoQuality::Q1440p => Some("res=\"1440|2560x\":for=best"),
+            VideoQuality::Q1080p => Some("res=\"1080|1920x\":for=best"),
+            VideoQuality::Q720p => Some("res=\"720|1280x\":for=best"),
+            VideoQuality::Q480p => Some("res=\"480|854x\":for=best"),
+            VideoQuality::AudioMp3 | VideoQuality::AudioM4a => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct FetchedMediaInfo {
+    pub title: String,
+    pub uploader: String,
+    pub duration_str: String,
+    pub extractor: String,
+    pub resolutions: Vec<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MuxFormat {
     Mp4,
     Mkv,
@@ -92,6 +168,8 @@ impl HeaderEntry {
 pub struct DownloadConfig {
     #[serde(default)]
     pub engine: DownloaderEngine,
+    #[serde(default)]
+    pub quality: VideoQuality,
     pub url: String,
     pub save_name: String,
     #[serde(default)]
@@ -110,12 +188,17 @@ pub struct DownloadConfig {
     pub custom_range: String,
     #[serde(default)]
     pub cookies_from_browser: String,
+    #[serde(default)]
+    pub download_subtitles: bool,
+    #[serde(default)]
+    pub sponsorblock_remove: bool,
 }
 
 impl Default for DownloadConfig {
     fn default() -> Self {
         Self {
             engine: DownloaderEngine::YtDlp,
+            quality: VideoQuality::Best,
             url: String::new(),
             save_name: "1".to_string(),
             use_auto_title: false,
@@ -132,6 +215,8 @@ impl Default for DownloadConfig {
             max_speed: String::new(),
             custom_range: String::new(),
             cookies_from_browser: String::new(),
+            download_subtitles: false,
+            sponsorblock_remove: false,
         }
     }
 }
