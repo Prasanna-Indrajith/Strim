@@ -51,19 +51,25 @@ pub struct ParsedProgressLine {
     pub is_merging: bool,
 }
 
-/// Parses a single stdout/stderr line from `N_m3u8DL-RE` for progress percentage, segments, speed, and ETA.
+/// Parses a single stdout/stderr line from `N_m3u8DL-RE` or `yt-dlp` for progress percentage, segments/fragments, speed, and ETA.
 pub fn parse_progress_line(line: &str) -> ParsedProgressLine {
     static RE_PERCENT: OnceLock<Regex> = OnceLock::new();
     static RE_SEGMENTS: OnceLock<Regex> = OnceLock::new();
+    static RE_YTDLP_FRAG: OnceLock<Regex> = OnceLock::new();
     static RE_SPEED: OnceLock<Regex> = OnceLock::new();
     static RE_ETA: OnceLock<Regex> = OnceLock::new();
+    static RE_YTDLP_ETA: OnceLock<Regex> = OnceLock::new();
 
     let re_percent = RE_PERCENT.get_or_init(|| Regex::new(r"(\d{1,3}(?:\.\d+)?)%").unwrap());
     let re_segments = RE_SEGMENTS.get_or_init(|| Regex::new(r"\b(\d+)/(\d+)\b").unwrap());
+    let re_ytdlp_frag =
+        RE_YTDLP_FRAG.get_or_init(|| Regex::new(r"\(frag\s+(\d+)/(\d+)\)").unwrap());
     let re_speed =
         RE_SPEED.get_or_init(|| Regex::new(r"(\d+(?:\.\d+)?\s*[KMGT]?i?B/s)").unwrap());
-    let re_eta =
-        RE_ETA.get_or_init(|| Regex::new(r"\b(\d{2}:\d{2}(?::\d{2})?/\d{2}:\d{2}(?::\d{2})?)\b").unwrap());
+    let re_eta = RE_ETA
+        .get_or_init(|| Regex::new(r"\b(\d{2}:\d{2}(?::\d{2})?/\d{2}:\d{2}(?::\d{2})?)\b").unwrap());
+    let re_ytdlp_eta =
+        RE_YTDLP_ETA.get_or_init(|| Regex::new(r"ETA\s+(\d{2}:\d{2}(?::\d{2})?)").unwrap());
 
     let mut out = ParsedProgressLine::default();
 
@@ -72,6 +78,8 @@ pub fn parse_progress_line(line: &str) -> ParsedProgressLine {
         || lower.contains("ffmpeg merging")
         || lower.contains("muxing to")
         || lower.contains("merging...")
+        || lower.contains("[merger]")
+        || lower.contains("merging formats into")
     {
         out.is_merging = true;
     }
@@ -82,7 +90,9 @@ pub fn parse_progress_line(line: &str) -> ParsedProgressLine {
         }
     }
 
-    if let Some(cap) = re_segments.captures(line) {
+    if let Some(cap) = re_ytdlp_frag.captures(line) {
+        out.segment_info = Some(format!("{}/{}", &cap[1], &cap[2]));
+    } else if let Some(cap) = re_segments.captures(line) {
         // Avoid matching dates like 2026/11
         let num1: u32 = cap[1].parse().unwrap_or(0);
         let num2: u32 = cap[2].parse().unwrap_or(0);
@@ -100,6 +110,8 @@ pub fn parse_progress_line(line: &str) -> ParsedProgressLine {
 
     if let Some(cap) = re_eta.captures(line) {
         out.eta = Some(cap[1].to_string());
+    } else if let Some(cap) = re_ytdlp_eta.captures(line) {
+        out.eta = Some(format!("ETA {}", &cap[1]));
     }
 
     out
@@ -424,5 +436,18 @@ mod tests {
         let sample = "01:25:10.123 INFO : Binary merging...";
         let parsed = parse_progress_line(sample);
         assert!(parsed.is_merging);
+
+        let ytdlp_merge = "[Merger] Merging formats into \"downloads/1.mp4\"";
+        assert!(parse_progress_line(ytdlp_merge).is_merging);
+    }
+
+    #[test]
+    fn test_parse_ytdlp_progress_line() {
+        let sample = "[download]  42.5% of ~ 120.00MiB at    8.50MiB/s ETA 00:08 (frag 17/40)";
+        let parsed = parse_progress_line(sample);
+        assert_eq!(parsed.progress, Some(0.425));
+        assert_eq!(parsed.segment_info.as_deref(), Some("17/40"));
+        assert_eq!(parsed.speed.as_deref(), Some("8.50MiB/s"));
+        assert_eq!(parsed.eta.as_deref(), Some("ETA 00:08"));
     }
 }

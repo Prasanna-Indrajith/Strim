@@ -3,6 +3,34 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DownloaderEngine {
+    YtDlp,
+    Nm3u8dlRe,
+}
+
+impl Default for DownloaderEngine {
+    fn default() -> Self {
+        DownloaderEngine::YtDlp
+    }
+}
+
+impl DownloaderEngine {
+    pub fn label(&self) -> &'static str {
+        match self {
+            DownloaderEngine::YtDlp => "yt-dlp (Page URL or M3U8)",
+            DownloaderEngine::Nm3u8dlRe => "N_m3u8DL-RE (Raw M3U8/MPD)",
+        }
+    }
+
+    pub fn short_label(&self) -> &'static str {
+        match self {
+            DownloaderEngine::YtDlp => "yt-dlp",
+            DownloaderEngine::Nm3u8dlRe => "N_m3u8DL-RE",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MuxFormat {
     Mp4,
     Mkv,
@@ -16,6 +44,15 @@ impl MuxFormat {
             MuxFormat::Mp4 => Some("format=mp4"),
             MuxFormat::Mkv => Some("format=mkv"),
             MuxFormat::Ts => Some("format=ts"),
+            MuxFormat::None => None,
+        }
+    }
+
+    pub fn as_ytdlp_ext(&self) -> Option<&'static str> {
+        match self {
+            MuxFormat::Mp4 => Some("mp4"),
+            MuxFormat::Mkv => Some("mkv"),
+            MuxFormat::Ts => None,
             MuxFormat::None => None,
         }
     }
@@ -53,8 +90,12 @@ impl HeaderEntry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DownloadConfig {
+    #[serde(default)]
+    pub engine: DownloaderEngine,
     pub url: String,
     pub save_name: String,
+    #[serde(default)]
+    pub use_auto_title: bool,
     pub save_dir: PathBuf,
     pub headers: Vec<HeaderEntry>,
     pub auto_select: bool,
@@ -67,13 +108,17 @@ pub struct DownloadConfig {
     pub retry_count: u32,
     pub max_speed: String,
     pub custom_range: String,
+    #[serde(default)]
+    pub cookies_from_browser: String,
 }
 
 impl Default for DownloadConfig {
     fn default() -> Self {
         Self {
+            engine: DownloaderEngine::YtDlp,
             url: String::new(),
             save_name: "1".to_string(),
+            use_auto_title: false,
             save_dir: default_downloads_dir(),
             headers: default_example_headers(),
             auto_select: true,
@@ -86,6 +131,7 @@ impl Default for DownloadConfig {
             retry_count: 3,
             max_speed: String::new(),
             custom_range: String::new(),
+            cookies_from_browser: String::new(),
         }
     }
 }
@@ -108,13 +154,19 @@ pub fn default_downloads_dir() -> PathBuf {
         .join("downloads")
 }
 
-/// Resolves the N_m3u8DL-RE binary path, checking `./untrack/N_m3u8DL-RE`, `./N_m3u8DL-RE`, and PATH.
+/// Resolves the `N_m3u8DL-RE` binary path, checking `./untrack/N_m3u8DL-RE`, `~/.local/bin`, `./N_m3u8DL-RE`, and `PATH`.
 pub fn resolve_binary_path() -> PathBuf {
-    let candidates = [
+    let mut candidates = vec![
         PathBuf::from("./untrack/N_m3u8DL-RE"),
         PathBuf::from("untrack/N_m3u8DL-RE"),
         PathBuf::from("./N_m3u8DL-RE"),
     ];
+    if let Ok(home) = std::env::var("HOME") {
+        let home_dir = PathBuf::from(home);
+        candidates.push(home_dir.join(".local/bin/N_m3u8DL-RE"));
+        candidates.push(home_dir.join("bin/N_m3u8DL-RE"));
+    }
+
     for candidate in candidates {
         if candidate.exists() && candidate.is_file() {
             return candidate;
@@ -123,11 +175,31 @@ pub fn resolve_binary_path() -> PathBuf {
     PathBuf::from("N_m3u8DL-RE")
 }
 
+/// Resolves the `yt-dlp` binary path, checking `~/.ytdlp-venv/bin/yt-dlp`, `~/.local/bin/yt-dlp`, and `PATH`.
+pub fn resolve_ytdlp_binary_path() -> PathBuf {
+    let mut candidates = Vec::new();
+    if let Ok(home) = std::env::var("HOME") {
+        let home_dir = PathBuf::from(home);
+        candidates.push(home_dir.join(".ytdlp-venv/bin/yt-dlp"));
+        candidates.push(home_dir.join(".local/bin/yt-dlp"));
+        candidates.push(home_dir.join("bin/yt-dlp"));
+    }
+    candidates.push(PathBuf::from("./untrack/yt-dlp"));
+    candidates.push(PathBuf::from("/usr/local/bin/yt-dlp"));
+    candidates.push(PathBuf::from("/usr/bin/yt-dlp"));
+
+    for candidate in candidates {
+        if candidate.exists() && candidate.is_file() {
+            return candidate;
+        }
+    }
+    PathBuf::from("yt-dlp")
+}
+
 pub fn is_binary_available(path: &Path) -> bool {
     if path.exists() && path.is_file() {
         return true;
     }
-    // Check in PATH if it's a bare binary name
     if let Ok(path_var) = std::env::var("PATH") {
         for dir in std::env::split_paths(&path_var) {
             if dir.join(path).is_file() {

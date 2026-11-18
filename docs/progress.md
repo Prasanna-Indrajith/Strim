@@ -67,3 +67,8 @@
   - Added prominent **Output Name** input with live extension preview (`.mp4`/`.mkv`/`.ts`), smart suffix auto-increment (`1` -> `2`, `episode_01` -> `episode_02`, `movie` -> `movie_2`), and a **Timestamp** name generator button.
   - Redesigned the **HTTP Headers (-H)** section with a responsive proportional width layout (`24%` key / remaining width value), scrollable container, and quick-insert header buttons (`Referer`, `Origin`, `User-Agent`, `Cookie`, `Authorization`).
   - Added **UI Scale / Zoom controls** (`−`, `115%`, `+`) in the top bar plus keyboard shortcuts (`Ctrl + +`, `Ctrl + -`, `Ctrl + 0`) persisted in `settings.json`.
+- [x] **3.5 Dual-Engine Support (`yt-dlp` & `N_m3u8DL-RE`)**:
+  - Added `DownloaderEngine` (`YtDlp` | `Nm3u8dlRe`) selector in the UI, defaulting to `yt-dlp`.
+  - Auto-discovers `yt-dlp` across `~/.ytdlp-venv/bin/yt-dlp`, `~/.local/bin/yt-dlp`, and system `PATH`, and `N_m3u8DL-RE` across `./untrack/N_m3u8DL-RE`, `~/.local/bin/N_m3u8DL-RE`, and `PATH`.
+  - Added `yt-dlp` argument builder (`--newline`, `--progress`, `-N <threads>`, `--add-header`, `--cookies-from-browser`, `-P <save_dir>`, `-o <name>.%(ext)s`, `--merge-output-format`, `--download-sections`) and real-time `yt-dlp` progress/fragment/ETA parser.
+  - Added **Auto Page Title** (`%(title)s.%(ext)s`) and **Browser Cookies** (`Firefox`, `Chrome`, `Chromium`, `Brave`) controls when `yt-dlp` is active.

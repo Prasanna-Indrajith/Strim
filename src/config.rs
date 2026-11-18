@@ -1,4 +1,7 @@
-use crate::model::{default_downloads_dir, resolve_binary_path, HeaderPreset};
+use crate::model::{
+    default_downloads_dir, is_binary_available, resolve_binary_path, resolve_ytdlp_binary_path,
+    DownloaderEngine, HeaderPreset,
+};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -9,6 +12,10 @@ fn default_ui_scale() -> f32 {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub binary_path: PathBuf,
+    #[serde(default = "resolve_ytdlp_binary_path")]
+    pub ytdlp_binary_path: PathBuf,
+    #[serde(default)]
+    pub preferred_engine: DownloaderEngine,
     pub default_save_dir: PathBuf,
     pub max_concurrent: usize,
     pub auto_increment_name: bool,
@@ -21,6 +28,8 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             binary_path: resolve_binary_path(),
+            ytdlp_binary_path: resolve_ytdlp_binary_path(),
+            preferred_engine: DownloaderEngine::YtDlp,
             default_save_dir: default_downloads_dir(),
             max_concurrent: 2,
             auto_increment_name: true,
@@ -31,6 +40,13 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
+    pub fn active_binary_for(&self, engine: DownloaderEngine) -> PathBuf {
+        match engine {
+            DownloaderEngine::YtDlp => self.ytdlp_binary_path.clone(),
+            DownloaderEngine::Nm3u8dlRe => self.binary_path.clone(),
+        }
+    }
+
     pub fn config_file_path() -> PathBuf {
         if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
             let p = PathBuf::from(xdg);
@@ -51,8 +67,11 @@ impl AppSettings {
         let path = Self::config_file_path();
         if let Ok(data) = std::fs::read_to_string(&path) {
             if let Ok(mut settings) = serde_json::from_str::<AppSettings>(&data) {
-                if !settings.binary_path.exists() {
+                if !is_binary_available(&settings.binary_path) {
                     settings.binary_path = resolve_binary_path();
+                }
+                if !is_binary_available(&settings.ytdlp_binary_path) {
+                    settings.ytdlp_binary_path = resolve_ytdlp_binary_path();
                 }
                 if settings.presets.is_empty() {
                     settings.presets.push(HeaderPreset::default());
