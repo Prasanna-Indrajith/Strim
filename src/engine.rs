@@ -358,10 +358,18 @@ async fn run_download_job(
                             });
                         }
 
-                        send_evt(TaskEvent::LogLine {
-                            id,
-                            line: trimmed.to_string(),
-                        });
+                        // Skip spamming the log list with repetitive progress tick lines (Nala-style clean logs)
+                        let is_pure_progress_tick = parsed.progress.is_some()
+                            && (trimmed.starts_with("[download]")
+                                || trimmed.starts_with("Vid ")
+                                || trimmed.starts_with("Aud "));
+
+                        if !is_pure_progress_tick {
+                            send_evt(TaskEvent::LogLine {
+                                id,
+                                line: trimmed.to_string(),
+                            });
+                        }
                     }
                     None => break,
                 }

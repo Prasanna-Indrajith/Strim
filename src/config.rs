@@ -1,6 +1,6 @@
 use crate::model::{
-    default_downloads_dir, is_binary_available, resolve_binary_path, resolve_ytdlp_binary_path,
-    DownloaderEngine, HeaderPreset,
+    default_downloads_dir, is_binary_available, resolve_binary_path, resolve_command_or_alias,
+    resolve_ytdlp_binary_path, DownloaderEngine, HeaderPreset,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -27,8 +27,8 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            binary_path: resolve_binary_path(),
-            ytdlp_binary_path: resolve_ytdlp_binary_path(),
+            binary_path: PathBuf::from("N_m3u8DL-RE"),
+            ytdlp_binary_path: PathBuf::from("yt-dlp"),
             preferred_engine: DownloaderEngine::YtDlp,
             default_save_dir: default_downloads_dir(),
             max_concurrent: 2,
@@ -41,9 +41,17 @@ impl Default for AppSettings {
 
 impl AppSettings {
     pub fn active_binary_for(&self, engine: DownloaderEngine) -> PathBuf {
+        let configured = match engine {
+            DownloaderEngine::YtDlp => &self.ytdlp_binary_path,
+            DownloaderEngine::Nm3u8dlRe => &self.binary_path,
+        };
+        resolve_command_or_alias(configured)
+    }
+
+    pub fn active_command_name_for(&self, engine: DownloaderEngine) -> String {
         match engine {
-            DownloaderEngine::YtDlp => self.ytdlp_binary_path.clone(),
-            DownloaderEngine::Nm3u8dlRe => self.binary_path.clone(),
+            DownloaderEngine::YtDlp => self.ytdlp_binary_path.to_string_lossy().to_string(),
+            DownloaderEngine::Nm3u8dlRe => self.binary_path.to_string_lossy().to_string(),
         }
     }
 

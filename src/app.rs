@@ -27,6 +27,7 @@ pub struct M3u8FrontendApp {
     pub tasks: Vec<DownloadTask>,
     pub selected_task_id: Option<Uuid>,
     pub auto_scroll_logs: bool,
+    pub show_raw_logs: bool,
 
     // Async communication channels
     cmd_tx: mpsc::UnboundedSender<ManagerCommand>,
@@ -60,6 +61,7 @@ impl M3u8FrontendApp {
             tasks: Vec::new(),
             selected_task_id: None,
             auto_scroll_logs: true,
+            show_raw_logs: false,
             cmd_tx,
             evt_rx,
         }
@@ -150,8 +152,16 @@ impl M3u8FrontendApp {
                     self.is_fetching_info = false;
                     match res {
                         Ok(info) => {
+                            let clean_title = sanitize_filename(&info.title);
+                            if !clean_title.is_empty() {
+                                self.draft.save_name = clean_title.clone();
+                                self.draft.use_auto_title = false;
+                            }
                             self.status_banner = Some((
-                                format!("Fetched media info: '{}'", info.title),
+                                format!(
+                                    "Fetched media info & set Output Name to: '{}'",
+                                    self.draft.save_name
+                                ),
                                 false,
                             ));
                             self.fetched_info = Some(info);
@@ -189,7 +199,7 @@ impl M3u8FrontendApp {
         self.status_banner = Some(("Fetching video metadata via yt-dlp...".to_string(), false));
 
         let _ = self.cmd_tx.send(ManagerCommand::FetchInfo {
-            ytdlp_path: self.settings.ytdlp_binary_path.clone(),
+            ytdlp_path: self.settings.active_binary_for(DownloaderEngine::YtDlp),
             config: self.draft.clone(),
         });
     }
@@ -315,24 +325,33 @@ impl M3u8FrontendApp {
                 egui::Color32::from_rgb(245, 95, 95)
             };
 
+            ui.label("CLI / Alias:");
+            let mut cmd_str = self.settings.active_command_name_for(self.draft.engine);
+            if ui
+                .add_sized([125.0, 22.0], egui::TextEdit::singleline(&mut cmd_str))
+                .on_hover_text("Enter command name, shell alias (from ~/.zshrc / ~/.bash_alias), or full path")
+                .changed()
+            {
+                match self.draft.engine {
+                    DownloaderEngine::YtDlp => {
+                        self.settings.ytdlp_binary_path = std::path::PathBuf::from(cmd_str);
+                    }
+                    DownloaderEngine::Nm3u8dlRe => {
+                        self.settings.binary_path = std::path::PathBuf::from(cmd_str);
+                    }
+                }
+            }
+
             ui.colored_label(
                 status_color,
                 if bin_ok {
-                    format!(
-                        "✔ {}: {}",
-                        self.draft.engine.short_label(),
-                        active_bin.to_string_lossy()
-                    )
+                    format!("✔ ({})", active_bin.to_string_lossy())
                 } else {
-                    format!(
-                        "✖ Missing {}: {}",
-                        self.draft.engine.short_label(),
-                        active_bin.to_string_lossy()
-                    )
+                    "✖ Not Found".to_string()
                 },
             );
 
-            if ui.small_button("Locate Binary...").clicked() {
+            if ui.small_button("Browse...").clicked() {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title(&format!(
                         "Select {} Executable",
@@ -1224,20 +1243,19 @@ impl M3u8FrontendApp {
             .selected_task_id
             .and_then(|id| self.tasks.iter().find(|t| t.id == id));
 
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if let Some(task) = selected_task {
                 ui.strong(format!(
-                    "📜 Live Output Logs — '{}' [{}] ({})",
+                    "📊 Nala-Style Live Status — '{}' [{}]",
                     task.config.save_name,
-                    task.config.engine.short_label(),
-                    task.status.label()
+                    task.config.engine.short_label()
                 ));
             } else {
-                ui.strong("📜 Live Output Logs (Select a task above)");
+                ui.strong("📊 Nala-Style Live Status (Select a task above)");
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.checkbox(&mut self.auto_scroll_logs, "Auto-scroll");
+                ui.checkbox(&mut self.show_raw_logs, "Show Raw Logs");
                 if let Some(task) = selected_task {
                     if ui.small_button("📋 Copy Logs").clicked() {
                         ui.output_mut(|o| o.copied_text = task.logs.join("\n"));
@@ -1248,28 +1266,100 @@ impl M3u8FrontendApp {
 
         ui.separator();
 
-        egui::ScrollArea::vertical()
-            .id_salt("live_logs_scroll")
-            .auto_shrink([false, false])
-            .stick_to_bottom(self.auto_scroll_logs)
-            .show(ui, |ui| {
-                if let Some(task) = selected_task {
-                    if task.logs.is_empty() {
-                        ui.weak("Waiting for process output...");
-                    } else {
+        if let Some(task) = selected_task {
+            // Nala-style clean visual summary card + progress bar
+            egui::Frame::group(ui.style())
+                .inner_margin(egui::Margin::symmetric(12.0, 8.0))
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        let (status_color, icon) = match &task.status {
+                            TaskStatus::Queued => (egui::Color32::from_rgb(180, 180, 180), "⏳"),
+                            TaskStatus::Starting => (egui::Color32::from_rgb(100, 180, 255), "🚀"),
+                            TaskStatus::Downloading => {
+                                (egui::Color32::from_rgb(70, 190, 255), "⬇")
+                            }
+                            TaskStatus::Merging => (egui::Color32::from_rgb(245, 185, 70), "⚙"),
+                            TaskStatus::Completed => (egui::Color32::from_rgb(80, 215, 125), "✔"),
+                            TaskStatus::Failed(_) => (egui::Color32::from_rgb(245, 95, 95), "✖"),
+                            TaskStatus::Cancelled => (egui::Color32::from_rgb(215, 140, 80), "⏹"),
+                        };
+
+                        ui.colored_label(
+                            status_color,
+                            egui::RichText::new(format!("{} {}", icon, task.status.label()))
+                                .strong()
+                                .size(14.0),
+                        );
+                        ui.separator();
+                        ui.label(
+                            egui::RichText::new(format!("⚡ Speed: {}", task.speed))
+                                .monospace()
+                                .strong(),
+                        );
+                        ui.separator();
+                        ui.label(
+                            egui::RichText::new(format!("📦 Segments: {}", task.segment_info))
+                                .monospace(),
+                        );
+                        ui.separator();
+                        ui.label(
+                            egui::RichText::new(format!("⏱ Time: {}", task.eta)).monospace(),
+                        );
+                    });
+
+                    ui.add_space(4.0);
+
+                    let pct = task.progress * 100.0;
+                    let bar_label = format!(
+                        "{:.1}%  •  {}  •  {}",
+                        pct,
+                        task.config.save_name,
+                        task.config.quality.label()
+                    );
+                    ui.add(
+                        egui::ProgressBar::new(task.progress)
+                            .desired_height(22.0)
+                            .text(egui::RichText::new(bar_label).strong())
+                            .animate(task.status.is_active()),
+                    );
+
+                    if let Some(last_line) = task.logs.last() {
+                        ui.add_space(3.0);
+                        ui.horizontal(|ui| {
+                            ui.weak("Latest event:");
+                            ui.label(
+                                egui::RichText::new(last_line)
+                                    .monospace()
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(175, 190, 205)),
+                            );
+                        });
+                    }
+                });
+
+            if self.show_raw_logs {
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("live_logs_scroll")
+                    .auto_shrink([false, false])
+                    .stick_to_bottom(self.auto_scroll_logs)
+                    .show(ui, |ui| {
                         for line in &task.logs {
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(line).monospace().size(12.0),
+                                    egui::RichText::new(line).monospace().size(11.5),
                                 )
                                 .wrap(),
                             );
                         }
-                    }
-                } else {
-                    ui.weak("Click on any task in the Download Queue to inspect its real-time output.");
-                }
+                    });
+            }
+        } else {
+            ui.vertical_centered(|ui| {
+                ui.add_space(12.0);
+                ui.weak("Select a task in the Download Queue above to view its Nala-style live progress bar.");
             });
+        }
     }
 }
 
