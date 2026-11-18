@@ -1,6 +1,7 @@
 use crate::command::{format_shell_preview, parse_smart_input};
 use crate::config::AppSettings;
 use crate::engine::{spawn_queue_engine, ManagerCommand, TaskEvent};
+use crate::icons::{icon_button, inline_icon, paint_svg_icon, SvgIcon};
 use crate::model::{
     is_binary_available, DownloadConfig, DownloadTask, DownloaderEngine, FetchedMediaInfo,
     HeaderEntry, MuxFormat, ProxyMode, TaskStatus, VideoQuality,
@@ -9,27 +10,38 @@ use eframe::egui;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-// Dark Slate Color Palette
-const BG_ROOT: egui::Color32 = egui::Color32::from_rgb(13, 15, 20);
-const BG_CARD: egui::Color32 = egui::Color32::from_rgb(20, 23, 30);
-const BG_INPUT: egui::Color32 = egui::Color32::from_rgb(14, 16, 22);
-const BG_BTN_SECONDARY: egui::Color32 = egui::Color32::from_rgb(35, 39, 51);
-const BG_BTN_HOVER: egui::Color32 = egui::Color32::from_rgb(48, 53, 68);
-const BORDER_SUBTLE: egui::Color32 = egui::Color32::from_rgb(42, 47, 62);
-const BORDER_INPUT: egui::Color32 = egui::Color32::from_rgb(48, 54, 70);
+// ============================================================================
+// Apple Human Interface Guidelines (HIG) — Dark Mode Semantic Color System
+// https://developer.apple.com/design/human-interface-guidelines/color
+// https://developer.apple.com/design/human-interface-guidelines/dark-mode
+// ============================================================================
+// Semantic Backgrounds (Elevation by luminance: Base -> Grouped Card -> Elevated Control)
+const HIG_BG_PRIMARY: egui::Color32 = egui::Color32::from_rgb(15, 16, 20); // Base window background
+const HIG_BG_SECONDARY: egui::Color32 = egui::Color32::from_rgb(28, 28, 30); // systemSecondaryBackground (#1C1C1E)
+const HIG_BG_TERTIARY: egui::Color32 = egui::Color32::from_rgb(44, 44, 46); // systemTertiaryBackground (#2C2C2E)
+const HIG_BG_ELEVATED_HOVER: egui::Color32 = egui::Color32::from_rgb(58, 58, 60); // systemQuaternary (#3A3A3C)
+const HIG_BG_INPUT_WELL: egui::Color32 = egui::Color32::from_rgb(18, 19, 24); // Deep inset text field well
 
-const ACCENT_BLUE: egui::Color32 = egui::Color32::from_rgb(59, 130, 246);
-const BADGE_BLUE_BG: egui::Color32 = egui::Color32::from_rgb(24, 43, 73);
-const BADGE_BLUE_FG: egui::Color32 = egui::Color32::from_rgb(96, 165, 250);
-const BADGE_GREEN_BG: egui::Color32 = egui::Color32::from_rgb(18, 49, 35);
-const BADGE_GREEN_FG: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
-const BADGE_GRAY_BG: egui::Color32 = egui::Color32::from_rgb(35, 39, 50);
-const BADGE_GRAY_FG: egui::Color32 = egui::Color32::from_rgb(161, 168, 184);
-const DANGER_RED: egui::Color32 = egui::Color32::from_rgb(239, 68, 68);
-const FOLDER_GOLD: egui::Color32 = egui::Color32::from_rgb(245, 194, 66);
+// Semantic Separators & Hairline Borders
+const HIG_SEPARATOR: egui::Color32 = egui::Color32::from_rgb(56, 56, 58); // Apple dark separator (#38383A)
+const HIG_BORDER_INPUT: egui::Color32 = egui::Color32::from_rgb(66, 66, 70);
 
-const TEXT_PRIMARY: egui::Color32 = egui::Color32::from_rgb(241, 245, 249);
-const TEXT_MUTED: egui::Color32 = egui::Color32::from_rgb(138, 148, 166);
+// Apple Dark Mode Dynamic System Tint Colors
+const HIG_SYSTEM_BLUE: egui::Color32 = egui::Color32::from_rgb(10, 132, 255); // #0A84FF
+const HIG_SYSTEM_BLUE_HOVER: egui::Color32 = egui::Color32::from_rgb(38, 148, 255);
+const HIG_SYSTEM_GREEN: egui::Color32 = egui::Color32::from_rgb(48, 209, 88); // #30D158
+const HIG_SYSTEM_RED: egui::Color32 = egui::Color32::from_rgb(255, 69, 58); // #FF453A
+const HIG_SYSTEM_YELLOW: egui::Color32 = egui::Color32::from_rgb(255, 214, 10); // #FFD60A
+
+// Semantic Translucent Pill Fills
+const HIG_PILL_BLUE_BG: egui::Color32 = egui::Color32::from_rgb(16, 42, 76);
+const HIG_PILL_BLUE_FG: egui::Color32 = egui::Color32::from_rgb(100, 181, 255);
+const HIG_PILL_GREEN_BG: egui::Color32 = egui::Color32::from_rgb(16, 52, 32);
+const HIG_PILL_GREEN_FG: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
+
+// Semantic Labels
+const HIG_LABEL_PRIMARY: egui::Color32 = egui::Color32::from_rgb(245, 245, 247); // Primary label
+const HIG_LABEL_SECONDARY: egui::Color32 = egui::Color32::from_rgb(152, 152, 157); // #98989D
 
 pub struct M3u8FrontendApp {
     pub settings: AppSettings,
@@ -86,65 +98,62 @@ impl M3u8FrontendApp {
         style.spacing.icon_width_inner = 10.0;
 
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = BG_ROOT;
-        visuals.window_fill = BG_CARD;
-        visuals.extreme_bg_color = BG_INPUT;
-        visuals.faint_bg_color = BG_BTN_SECONDARY;
-        visuals.override_text_color = Some(TEXT_PRIMARY);
+        visuals.panel_fill = HIG_BG_PRIMARY;
+        visuals.window_fill = HIG_BG_SECONDARY;
+        visuals.extreme_bg_color = HIG_BG_INPUT_WELL;
+        visuals.faint_bg_color = HIG_BG_TERTIARY;
+        visuals.override_text_color = Some(HIG_LABEL_PRIMARY);
 
-        visuals.selection.bg_fill = ACCENT_BLUE;
+        visuals.selection.bg_fill = HIG_SYSTEM_BLUE;
         visuals.selection.stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
-        visuals.hyperlink_color = BADGE_BLUE_FG;
+        visuals.hyperlink_color = HIG_SYSTEM_BLUE;
 
-        // Note: egui uses widget rounding for both buttons and small check/radio boxes;
-        // a 4px subtle rounding keeps checkboxes crisp and square-with-rounded-corners
-        // while cards and inputs use explicit rounded frames.
         visuals.window_rounding = egui::Rounding::same(12.0);
         visuals.menu_rounding = egui::Rounding::same(8.0);
 
-        visuals.widgets.noninteractive.bg_fill = BG_CARD;
-        visuals.widgets.noninteractive.weak_bg_fill = BG_CARD;
-        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_SUBTLE);
-        visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_MUTED);
-        visuals.widgets.noninteractive.rounding = egui::Rounding::same(6.0);
+        visuals.widgets.noninteractive.bg_fill = HIG_BG_SECONDARY;
+        visuals.widgets.noninteractive.weak_bg_fill = HIG_BG_SECONDARY;
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, HIG_SEPARATOR);
+        visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, HIG_LABEL_SECONDARY);
+        visuals.widgets.noninteractive.rounding = egui::Rounding::same(7.0);
 
-        visuals.widgets.inactive.bg_fill = BG_BTN_SECONDARY;
-        visuals.widgets.inactive.weak_bg_fill = BG_BTN_SECONDARY;
-        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_INPUT);
-        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.2_f32, TEXT_PRIMARY);
-        visuals.widgets.inactive.rounding = egui::Rounding::same(4.0);
+        visuals.widgets.inactive.bg_fill = HIG_BG_TERTIARY;
+        visuals.widgets.inactive.weak_bg_fill = HIG_BG_TERTIARY;
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT);
+        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.2_f32, HIG_LABEL_PRIMARY);
+        visuals.widgets.inactive.rounding = egui::Rounding::same(6.0);
 
-        visuals.widgets.hovered.bg_fill = BG_BTN_HOVER;
-        visuals.widgets.hovered.weak_bg_fill = BG_BTN_HOVER;
-        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, ACCENT_BLUE);
+        visuals.widgets.hovered.bg_fill = HIG_BG_ELEVATED_HOVER;
+        visuals.widgets.hovered.weak_bg_fill = HIG_BG_ELEVATED_HOVER;
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, HIG_SYSTEM_BLUE);
         visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
-        visuals.widgets.hovered.rounding = egui::Rounding::same(4.0);
+        visuals.widgets.hovered.rounding = egui::Rounding::same(6.0);
 
-        visuals.widgets.active.bg_fill = ACCENT_BLUE;
-        visuals.widgets.active.weak_bg_fill = ACCENT_BLUE;
+        visuals.widgets.active.bg_fill = HIG_SYSTEM_BLUE;
+        visuals.widgets.active.weak_bg_fill = HIG_SYSTEM_BLUE;
         visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, egui::Color32::WHITE);
         visuals.widgets.active.fg_stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
-        visuals.widgets.active.rounding = egui::Rounding::same(4.0);
+        visuals.widgets.active.rounding = egui::Rounding::same(6.0);
 
-        visuals.widgets.open.bg_fill = BG_BTN_SECONDARY;
-        visuals.widgets.open.weak_bg_fill = BG_BTN_SECONDARY;
-        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.2_f32, ACCENT_BLUE);
-        visuals.widgets.open.rounding = egui::Rounding::same(4.0);
+        visuals.widgets.open.bg_fill = HIG_BG_TERTIARY;
+        visuals.widgets.open.weak_bg_fill = HIG_BG_TERTIARY;
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.2_f32, HIG_SYSTEM_BLUE);
+        visuals.widgets.open.rounding = egui::Rounding::same(6.0);
 
         style.visuals = visuals;
         ctx.set_style(style);
     }
 
-    /// Rounded card container with visible border
+    /// Apple HIG `secondarySystemBackground` (#1C1C1E) card with 12px corner radius & hairline separator
     fn card_frame() -> egui::Frame {
         egui::Frame::none()
-            .fill(BG_CARD)
-            .stroke(egui::Stroke::new(1.2_f32, BORDER_SUBTLE))
+            .fill(HIG_BG_SECONDARY)
+            .stroke(egui::Stroke::new(1.0_f32, HIG_SEPARATOR))
             .rounding(egui::Rounding::same(12.0))
             .inner_margin(egui::Margin::symmetric(18.0, 16.0))
     }
 
-    /// Rounded input field container with clean border so single-line inputs always have rounded borders
+    /// Rounded input field container with clean border
     fn rounded_input(
         ui: &mut egui::Ui,
         width: f32,
@@ -153,8 +162,8 @@ impl M3u8FrontendApp {
         hint: &str,
     ) -> egui::Response {
         egui::Frame::none()
-            .fill(BG_INPUT)
-            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+            .fill(HIG_BG_INPUT_WELL)
+            .stroke(egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT))
             .rounding(egui::Rounding::same(7.0))
             .inner_margin(egui::Margin::symmetric(10.0, 5.0))
             .show(ui, |ui| {
@@ -168,7 +177,7 @@ impl M3u8FrontendApp {
             .inner
     }
 
-    /// Custom crisp square checkbox with 3.5px rounded corners and vector checkmark
+    /// Custom crisp square checkbox with 3.5px rounded corners and vector SVG checkmark
     fn square_checkbox(ui: &mut egui::Ui, checked: &mut bool, label: &str) -> egui::Response {
         let spacing = 7.0;
         let box_size = 16.0;
@@ -178,7 +187,7 @@ impl M3u8FrontendApp {
             Some(ui.painter().layout_no_wrap(
                 label.to_string(),
                 egui::FontId::proportional(13.0),
-                TEXT_PRIMARY,
+                HIG_LABEL_PRIMARY,
             ))
         };
 
@@ -197,11 +206,11 @@ impl M3u8FrontendApp {
             );
 
             let (bg, border) = if *checked {
-                (ACCENT_BLUE, ACCENT_BLUE)
+                (HIG_SYSTEM_BLUE, HIG_SYSTEM_BLUE)
             } else if response.hovered() {
-                (BG_BTN_HOVER, ACCENT_BLUE)
+                (HIG_BG_ELEVATED_HOVER, HIG_SYSTEM_BLUE)
             } else {
-                (BG_INPUT, BORDER_INPUT)
+                (HIG_BG_INPUT_WELL, HIG_BORDER_INPUT)
             };
 
             ui.painter()
@@ -212,14 +221,13 @@ impl M3u8FrontendApp {
                 egui::Stroke::new(1.2_f32, border),
             );
 
-            // Vector checkmark inside the square box
             if *checked {
-                let p1 = egui::pos2(box_rect.min.x + 3.8, box_rect.center().y + 0.3);
-                let p2 = egui::pos2(box_rect.min.x + 6.8, box_rect.max.y - 4.0);
-                let p3 = egui::pos2(box_rect.max.x - 3.5, box_rect.min.y + 4.2);
-                let stroke = egui::Stroke::new(2.0_f32, egui::Color32::WHITE);
-                ui.painter().line_segment([p1, p2], stroke);
-                ui.painter().line_segment([p2, p3], stroke);
+                paint_svg_icon(
+                    ui.painter(),
+                    box_rect.shrink(1.5),
+                    SvgIcon::Check,
+                    egui::Color32::WHITE,
+                );
             }
 
             if let Some(g) = galley {
@@ -227,7 +235,7 @@ impl M3u8FrontendApp {
                     box_rect.max.x + spacing,
                     rect.center().y - g.size().y * 0.5,
                 );
-                ui.painter().galley(text_pos, g, TEXT_PRIMARY);
+                ui.painter().galley(text_pos, g, HIG_LABEL_PRIMARY);
             }
         }
 
@@ -333,7 +341,7 @@ impl M3u8FrontendApp {
                         }
                         Err(err) => {
                             self.status_banner =
-                                Some((format!("x Fetch Info failed: {}", err), true));
+                                Some((format!("Fetch Info failed: {}", err), true));
                         }
                     }
                 }
@@ -481,15 +489,17 @@ impl M3u8FrontendApp {
 
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
+            // Vector Download Icon + "Downloader" Brand Title
+            inline_icon(ui, SvgIcon::Download, 16.0, HIG_SYSTEM_BLUE);
             ui.label(
-                egui::RichText::new("↓ Downloader")
+                egui::RichText::new("Downloader")
                     .strong()
                     .size(16.0)
-                    .color(TEXT_PRIMARY),
+                    .color(HIG_LABEL_PRIMARY),
             );
             ui.add_space(8.0);
 
-            // Engine Switcher: Blue active pill vs muted text button
+            // Engine Switcher: Apple systemBlue active pill vs secondary button
             for eng in [DownloaderEngine::YtDlp, DownloaderEngine::Nm3u8dlRe] {
                 let selected = self.draft.engine == eng;
                 let btn = egui::Button::new(
@@ -499,18 +509,18 @@ impl M3u8FrontendApp {
                         .color(if selected {
                             egui::Color32::WHITE
                         } else {
-                            TEXT_MUTED
+                            HIG_LABEL_SECONDARY
                         }),
                 )
                 .fill(if selected {
-                    ACCENT_BLUE
+                    HIG_SYSTEM_BLUE
                 } else {
                     egui::Color32::TRANSPARENT
                 })
                 .stroke(if selected {
                     egui::Stroke::NONE
                 } else {
-                    egui::Stroke::new(1.0_f32, BORDER_SUBTLE)
+                    egui::Stroke::new(1.0_f32, HIG_SEPARATOR)
                 })
                 .rounding(egui::Rounding::same(7.0));
 
@@ -523,7 +533,7 @@ impl M3u8FrontendApp {
 
             let active_bin = self.settings.active_binary_for(self.draft.engine);
             if !is_binary_available(&active_bin) {
-                ui.colored_label(DANGER_RED, "x Binary missing");
+                ui.colored_label(HIG_SYSTEM_RED, "Binary missing");
                 if ui.small_button("Locate...").clicked() {
                     if let Some(path) = rfd::FileDialog::new().pick_file() {
                         match self.draft.engine {
@@ -536,63 +546,68 @@ impl M3u8FrontendApp {
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Standard Zoom [ - ] 115% [ + ] Buttons
-                let plus_btn = egui::Button::new(
-                    egui::RichText::new("+")
-                        .strong()
-                        .size(14.0)
-                        .color(TEXT_PRIMARY),
+                // Vector Plus / Percentage / Vector Minus Zoom Controls
+                let border = egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT);
+                if icon_button(
+                    ui,
+                    egui::vec2(28.0, 26.0),
+                    Some(SvgIcon::Plus),
+                    HIG_LABEL_PRIMARY,
+                    "",
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    border,
+                    6.0,
                 )
-                .fill(BG_BTN_SECONDARY)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(6.0));
-
-                if ui
-                    .add_sized([28.0, 26.0], plus_btn)
-                    .on_hover_text("Zoom In (Ctrl + +)")
-                    .clicked()
+                .on_hover_text("Zoom In (Ctrl + +)")
+                .clicked()
                 {
                     self.set_ui_scale(ctx, self.settings.ui_scale + 0.10);
                 }
 
                 let pct = (self.settings.ui_scale * 100.0).round() as i32;
-                let pct_btn = egui::Button::new(
-                    egui::RichText::new(format!("{}%", pct))
-                        .monospace()
-                        .size(12.5)
-                        .color(TEXT_PRIMARY),
+                if icon_button(
+                    ui,
+                    egui::vec2(52.0, 26.0),
+                    None,
+                    HIG_LABEL_PRIMARY,
+                    &format!("{}%", pct),
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_INPUT_WELL,
+                    HIG_BG_TERTIARY,
+                    border,
+                    6.0,
                 )
-                .fill(BG_INPUT)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(6.0));
-
-                if ui
-                    .add_sized([52.0, 26.0], pct_btn)
-                    .on_hover_text("Click to reset zoom to 115%")
-                    .clicked()
+                .on_hover_text("Click to reset zoom to 115%")
+                .clicked()
                 {
                     self.set_ui_scale(ctx, 1.15);
                 }
 
-                let minus_btn = egui::Button::new(
-                    egui::RichText::new("−")
-                        .strong()
-                        .size(14.0)
-                        .color(TEXT_PRIMARY),
+                if icon_button(
+                    ui,
+                    egui::vec2(28.0, 26.0),
+                    Some(SvgIcon::Minus),
+                    HIG_LABEL_PRIMARY,
+                    "",
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    border,
+                    6.0,
                 )
-                .fill(BG_BTN_SECONDARY)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(6.0));
-
-                if ui
-                    .add_sized([28.0, 26.0], minus_btn)
-                    .on_hover_text("Zoom Out (Ctrl + -)")
-                    .clicked()
+                .on_hover_text("Zoom Out (Ctrl + -)")
+                .clicked()
                 {
                     self.set_ui_scale(ctx, self.settings.ui_scale - 0.10);
                 }
 
-                ui.label(egui::RichText::new("Zoom").size(12.5).color(TEXT_MUTED));
+                ui.label(
+                    egui::RichText::new("Zoom")
+                        .size(12.5)
+                        .color(HIG_LABEL_SECONDARY),
+                );
 
                 ui.add_space(12.0);
 
@@ -612,7 +627,7 @@ impl M3u8FrontendApp {
                 ui.label(
                     egui::RichText::new("Parallel downloads")
                         .size(12.5)
-                        .color(TEXT_MUTED),
+                        .color(HIG_LABEL_SECONDARY),
                 );
             });
         });
@@ -622,10 +637,10 @@ impl M3u8FrontendApp {
         Self::card_frame().show(ui, |ui| {
             let avail_w = ui.available_width();
 
-            // Row 1: URL Input + Fetch Button + Blue Download Button
+            // Row 1: URL Input + Vector Search/Fetch Button + Blue Vector Download Button
             ui.horizontal(|ui| {
-                let download_btn_w = 116.0;
-                let fetch_btn_w = 64.0;
+                let download_btn_w = 122.0;
+                let fetch_btn_w = 36.0;
                 let url_w = (avail_w - download_btn_w - fetch_btn_w - 20.0).max(160.0);
 
                 let url_res = Self::rounded_input(
@@ -651,38 +666,44 @@ impl M3u8FrontendApp {
                 }
 
                 ui.add_enabled_ui(!self.is_fetching_info, |ui| {
-                    let label = if self.is_fetching_info {
-                        "..."
+                    let fetch_icon = if self.is_fetching_info {
+                        SvgIcon::Clock
                     } else {
-                        "Fetch"
+                        SvgIcon::Search
                     };
-                    let fetch_btn = egui::Button::new(
-                        egui::RichText::new(label).size(12.5).color(TEXT_PRIMARY),
+                    if icon_button(
+                        ui,
+                        egui::vec2(fetch_btn_w, 34.0),
+                        Some(fetch_icon),
+                        HIG_LABEL_PRIMARY,
+                        "",
+                        HIG_LABEL_PRIMARY,
+                        HIG_BG_TERTIARY,
+                        HIG_BG_ELEVATED_HOVER,
+                        egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                        7.0,
                     )
-                    .fill(BG_BTN_SECONDARY)
-                    .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                    .rounding(egui::Rounding::same(7.0));
-
-                    if ui
-                        .add_sized([fetch_btn_w, 34.0], fetch_btn)
-                        .on_hover_text("Fetch video title & available resolutions")
-                        .clicked()
+                    .on_hover_text("Fetch video title & available resolutions")
+                    .clicked()
                     {
                         self.trigger_fetch_info();
                     }
                 });
 
-                let dl_btn = egui::Button::new(
-                    egui::RichText::new("↓ Download")
-                        .strong()
-                        .size(13.5)
-                        .color(egui::Color32::WHITE),
+                if icon_button(
+                    ui,
+                    egui::vec2(download_btn_w, 34.0),
+                    Some(SvgIcon::Download),
+                    egui::Color32::WHITE,
+                    "Download",
+                    egui::Color32::WHITE,
+                    HIG_SYSTEM_BLUE,
+                    HIG_SYSTEM_BLUE_HOVER,
+                    egui::Stroke::NONE,
+                    8.0,
                 )
-                .fill(ACCENT_BLUE)
-                .stroke(egui::Stroke::NONE)
-                .rounding(egui::Rounding::same(8.0));
-
-                if ui.add_sized([download_btn_w, 34.0], dl_btn).clicked() {
+                .clicked()
+                {
                     self.enqueue_current_draft();
                 }
             });
@@ -691,13 +712,14 @@ impl M3u8FrontendApp {
             if let Some(info) = self.fetched_info.clone() {
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
+                    inline_icon(ui, SvgIcon::Check, 13.0, HIG_SYSTEM_GREEN);
                     ui.label(
                         egui::RichText::new(format!(
-                            "• {}  ·  {}  ·  {}",
+                            "{}  ·  {}  ·  {}",
                             info.title, info.uploader, info.duration_str
                         ))
                         .size(12.0)
-                        .color(BADGE_BLUE_FG),
+                        .color(HIG_PILL_BLUE_FG),
                     );
                     for &res_h in &info.resolutions {
                         let target_q = VideoQuality::from_height(res_h);
@@ -708,10 +730,14 @@ impl M3u8FrontendApp {
                                 .color(if is_sel {
                                     egui::Color32::WHITE
                                 } else {
-                                    TEXT_PRIMARY
+                                    HIG_LABEL_PRIMARY
                                 }),
                         )
-                        .fill(if is_sel { ACCENT_BLUE } else { BG_BTN_SECONDARY })
+                        .fill(if is_sel {
+                            HIG_SYSTEM_BLUE
+                        } else {
+                            HIG_BG_TERTIARY
+                        })
                         .rounding(egui::Rounding::same(6.0));
 
                         if ui.add(res_btn).clicked() {
@@ -733,7 +759,11 @@ impl M3u8FrontendApp {
 
                 // Col 1: File name
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("File name").size(12.0).color(TEXT_MUTED));
+                    ui.label(
+                        egui::RichText::new("File name")
+                            .size(12.0)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
                     Self::rounded_input(
                         ui,
                         col_w,
@@ -745,7 +775,11 @@ impl M3u8FrontendApp {
 
                 // Col 2: Quality
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("Quality").size(12.0).color(TEXT_MUTED));
+                    ui.label(
+                        egui::RichText::new("Quality")
+                            .size(12.0)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
                     egui::ComboBox::from_id_salt("quality_combo")
                         .width(col_w)
                         .selected_text(self.draft.quality.label())
@@ -759,7 +793,11 @@ impl M3u8FrontendApp {
 
                 // Col 3: Container
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("Container").size(12.0).color(TEXT_MUTED));
+                    ui.label(
+                        egui::RichText::new("Container")
+                            .size(12.0)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
                     egui::ComboBox::from_id_salt("container_combo")
                         .width(col_w)
                         .selected_text(match self.draft.mux_format {
@@ -777,7 +815,11 @@ impl M3u8FrontendApp {
 
                 // Col 4: Threads
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("Threads").size(12.0).color(TEXT_MUTED));
+                    ui.label(
+                        egui::RichText::new("Threads")
+                            .size(12.0)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
                     let mut threads_str = self.draft.thread_count.to_string();
                     if Self::rounded_input(ui, col_w, 32.0, &mut threads_str, "8").changed() {
                         if let Ok(val) = threads_str.trim().parse::<u32>() {
@@ -789,29 +831,38 @@ impl M3u8FrontendApp {
 
             ui.add_space(8.0);
 
-            // Row 3: Save to (Directory path + Browse... button)
-            ui.label(egui::RichText::new("Save to").size(12.0).color(TEXT_MUTED));
+            // Row 3: Save to (Directory path + Vector Folder Browse... button)
+            ui.label(
+                egui::RichText::new("Save to")
+                    .size(12.0)
+                    .color(HIG_LABEL_SECONDARY),
+            );
             ui.horizontal(|ui| {
-                let browse_w = 104.0;
+                let browse_w = 108.0;
                 let dir_w = (avail_w - browse_w - 10.0).max(160.0);
                 let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
-                if Self::rounded_input(ui, dir_w, 32.0, &mut dir_str, "/path/to/downloads").changed()
+                if Self::rounded_input(ui, dir_w, 32.0, &mut dir_str, "/path/to/downloads")
+                    .changed()
                 {
                     self.draft.save_dir = std::path::PathBuf::from(dir_str);
                     self.settings.default_save_dir = self.draft.save_dir.clone();
                     let _ = self.settings.save();
                 }
 
-                let browse_btn = egui::Button::new(
-                    egui::RichText::new("Browse...")
-                        .size(13.0)
-                        .color(TEXT_PRIMARY),
+                if icon_button(
+                    ui,
+                    egui::vec2(browse_w, 32.0),
+                    Some(SvgIcon::Folder),
+                    HIG_SYSTEM_YELLOW,
+                    "Browse...",
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                    7.0,
                 )
-                .fill(BG_BTN_SECONDARY)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(7.0));
-
-                if ui.add_sized([browse_w, 32.0], browse_btn).clicked() {
+                .clicked()
+                {
                     if let Some(folder) = rfd::FileDialog::new()
                         .set_title("Select Output Download Directory")
                         .pick_folder()
@@ -839,27 +890,36 @@ impl M3u8FrontendApp {
 
             ui.add_space(4.0);
 
-            // Row 5: Collapsible Advanced Section with live summary header
+            // Row 5: Collapsible Advanced Section with Vector Chevron + Live Summary Header
             let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
             let mut summary_parts = vec![format!("{} header(s)", active_headers)];
             if let Some(range) = self.draft.effective_trim_range() {
                 summary_parts.push(format!("trim {}", range));
             }
-            let adv_label = format!(
-                "{} Advanced  ·  {}",
-                if self.advanced_open { "▾" } else { "▸" },
-                summary_parts.join("  ·  ")
-            );
+            let adv_label = format!("Advanced  ·  {}", summary_parts.join("  ·  "));
 
-            if ui
-                .add(
-                    egui::Button::new(egui::RichText::new(adv_label).size(12.5).color(TEXT_MUTED))
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let chev = if self.advanced_open {
+                    SvgIcon::ChevronDown
+                } else {
+                    SvgIcon::ChevronRight
+                };
+                inline_icon(ui, chev, 12.0, HIG_LABEL_SECONDARY);
+                if ui
+                    .add(
+                        egui::Button::new(
+                            egui::RichText::new(adv_label)
+                                .size(12.5)
+                                .color(HIG_LABEL_SECONDARY),
+                        )
                         .frame(false),
-                )
-                .clicked()
-            {
-                self.advanced_open = !self.advanced_open;
-            }
+                    )
+                    .clicked()
+                {
+                    self.advanced_open = !self.advanced_open;
+                }
+            });
 
             if self.advanced_open {
                 ui.add_space(4.0);
@@ -870,11 +930,15 @@ impl M3u8FrontendApp {
                 ui.horizontal_wrapped(|ui| {
                     Self::square_checkbox(ui, &mut self.draft.trim_enabled, "Trim");
                     Self::rounded_input(ui, 76.0, 28.0, &mut self.draft.trim_start, "00:00");
-                    ui.label(egui::RichText::new("→").color(TEXT_MUTED));
+                    inline_icon(ui, SvgIcon::ChevronRight, 12.0, HIG_LABEL_SECONDARY);
                     Self::rounded_input(ui, 76.0, 28.0, &mut self.draft.trim_end, "20:00");
 
                     ui.add_space(18.0);
-                    ui.label(egui::RichText::new("Proxy").size(12.5).color(TEXT_MUTED));
+                    ui.label(
+                        egui::RichText::new("Proxy")
+                            .size(12.5)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
                     egui::ComboBox::from_id_salt("proxy_mode_combo")
                         .width(105.0)
                         .selected_text(self.draft.proxy_mode.label())
@@ -897,10 +961,20 @@ impl M3u8FrontendApp {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let bin = self.settings.active_binary_for(self.draft.engine);
                         let preview = format_shell_preview(&bin, &self.draft);
-                        if ui
-                            .small_button("Copy CLI")
-                            .on_hover_text("Copy generated command line")
-                            .clicked()
+                        if icon_button(
+                            ui,
+                            egui::vec2(88.0, 26.0),
+                            Some(SvgIcon::Copy),
+                            HIG_LABEL_SECONDARY,
+                            "Copy CLI",
+                            HIG_LABEL_PRIMARY,
+                            HIG_BG_TERTIARY,
+                            HIG_BG_ELEVATED_HOVER,
+                            egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                            6.0,
+                        )
+                        .on_hover_text("Copy generated command line")
+                        .clicked()
                         {
                             ui.output_mut(|o| o.copied_text = preview);
                         }
@@ -911,7 +985,7 @@ impl M3u8FrontendApp {
                 ui.label(
                     egui::RichText::new("Custom request headers")
                         .size(12.0)
-                        .color(TEXT_MUTED),
+                        .color(HIG_LABEL_SECONDARY),
                 );
                 ui.add_space(2.0);
 
@@ -925,15 +999,20 @@ impl M3u8FrontendApp {
                         Self::square_checkbox(ui, &mut header.enabled, "");
                         Self::rounded_input(ui, key_w, 30.0, &mut header.key, "Header");
                         Self::rounded_input(ui, val_w, 30.0, &mut header.value, "Value");
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    egui::RichText::new("×").color(DANGER_RED).size(16.0).strong(),
-                                )
-                                .frame(false),
-                            )
-                            .on_hover_text("Remove header")
-                            .clicked()
+                        if icon_button(
+                            ui,
+                            egui::vec2(26.0, 26.0),
+                            Some(SvgIcon::Close),
+                            HIG_SYSTEM_RED,
+                            "",
+                            HIG_SYSTEM_RED,
+                            egui::Color32::TRANSPARENT,
+                            HIG_BG_TERTIARY,
+                            egui::Stroke::NONE,
+                            6.0,
+                        )
+                        .on_hover_text("Remove header")
+                        .clicked()
                         {
                             remove_idx = Some(idx);
                         }
@@ -945,16 +1024,20 @@ impl M3u8FrontendApp {
                 }
 
                 ui.add_space(4.0);
-                let add_hdr_btn = egui::Button::new(
-                    egui::RichText::new("+ Add header")
-                        .size(12.5)
-                        .color(TEXT_PRIMARY),
+                if icon_button(
+                    ui,
+                    egui::vec2(114.0, 28.0),
+                    Some(SvgIcon::Plus),
+                    HIG_LABEL_PRIMARY,
+                    "Add header",
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                    7.0,
                 )
-                .fill(BG_BTN_SECONDARY)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(7.0));
-
-                if ui.add_sized([110.0, 28.0], add_hdr_btn).clicked() {
+                .clicked()
+                {
                     self.draft.headers.push(HeaderEntry::new("", "", true));
                 }
             }
@@ -975,33 +1058,37 @@ impl M3u8FrontendApp {
                 egui::RichText::new("Queue")
                     .strong()
                     .size(16.0)
-                    .color(TEXT_PRIMARY),
+                    .color(HIG_LABEL_PRIMARY),
             );
             ui.add_space(4.0);
             Self::pill_badge(
                 ui,
                 &format!("{} active", active_count),
-                BADGE_BLUE_BG,
-                BADGE_BLUE_FG,
+                HIG_PILL_BLUE_BG,
+                HIG_PILL_BLUE_FG,
             );
             Self::pill_badge(
                 ui,
                 &format!("{} done", completed_count),
-                BADGE_GREEN_BG,
-                BADGE_GREEN_FG,
+                HIG_PILL_GREEN_BG,
+                HIG_PILL_GREEN_FG,
             );
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let clear_btn = egui::Button::new(
-                    egui::RichText::new("Clear finished")
-                        .size(12.5)
-                        .color(TEXT_MUTED),
+                if icon_button(
+                    ui,
+                    egui::vec2(115.0, 28.0),
+                    Some(SvgIcon::Trash),
+                    HIG_LABEL_SECONDARY,
+                    "Clear finished",
+                    HIG_LABEL_SECONDARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                    7.0,
                 )
-                .fill(BG_BTN_SECONDARY)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                .rounding(egui::Rounding::same(7.0));
-
-                if ui.add_sized([105.0, 28.0], clear_btn).clicked() {
+                .clicked()
+                {
                     self.tasks.retain(|t| !t.status.is_terminal());
                 }
             });
@@ -1015,7 +1102,7 @@ impl M3u8FrontendApp {
                     ui.add_space(14.0);
                     ui.label(
                         egui::RichText::new("No active or queued downloads.")
-                            .color(TEXT_MUTED),
+                            .color(HIG_LABEL_SECONDARY),
                     );
                     ui.add_space(14.0);
                 });
@@ -1042,37 +1129,38 @@ impl M3u8FrontendApp {
             let final_filename = format!("{}{}", task.config.display_save_name(), ext);
 
             Self::card_frame().show(ui, |ui| {
-                // Card Row 1: Bold Filename on left | Pause/Resume, Open Folder, Remove buttons on right
+                // Card Row 1: Bold Filename on left | Vector Pause/Resume, Vector Folder, Vector Close buttons on right
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(&final_filename)
                             .strong()
                             .size(15.0)
-                            .color(TEXT_PRIMARY),
+                            .color(HIG_LABEL_PRIMARY),
                     );
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
+                        let btn_border = egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT);
 
-                        // Red × Button (Cancel if active, Remove if terminal)
-                        let x_btn = egui::Button::new(
-                            egui::RichText::new("×")
-                                .color(DANGER_RED)
-                                .size(16.0)
-                                .strong(),
+                        // Vector Close Button (Cancel if active, Remove if terminal)
+                        if icon_button(
+                            ui,
+                            egui::vec2(34.0, 28.0),
+                            Some(SvgIcon::Close),
+                            HIG_SYSTEM_RED,
+                            "",
+                            HIG_SYSTEM_RED,
+                            HIG_BG_TERTIARY,
+                            HIG_BG_ELEVATED_HOVER,
+                            btn_border,
+                            7.0,
                         )
-                        .fill(BG_BTN_SECONDARY)
-                        .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                        .rounding(egui::Rounding::same(7.0));
-
-                        if ui
-                            .add_sized([34.0, 28.0], x_btn)
-                            .on_hover_text(if task.status.is_terminal() {
-                                "Remove from queue"
-                            } else {
-                                "Cancel & remove"
-                            })
-                            .clicked()
+                        .on_hover_text(if task.status.is_terminal() {
+                            "Remove from queue"
+                        } else {
+                            "Cancel & remove"
+                        })
+                        .clicked()
                         {
                             if !task.status.is_terminal() {
                                 cancel_id = Some(task.id);
@@ -1080,52 +1168,60 @@ impl M3u8FrontendApp {
                             remove_id = Some(task.id);
                         }
 
-                        // Open Folder Button (Vector folder glyph / clean text)
-                        let folder_btn = egui::Button::new(
-                            egui::RichText::new("Folder")
-                                .color(FOLDER_GOLD)
-                                .size(12.0)
-                                .strong(),
+                        // Vector Gold Folder Button
+                        if icon_button(
+                            ui,
+                            egui::vec2(36.0, 28.0),
+                            Some(SvgIcon::Folder),
+                            HIG_SYSTEM_YELLOW,
+                            "",
+                            HIG_LABEL_PRIMARY,
+                            HIG_BG_TERTIARY,
+                            HIG_BG_ELEVATED_HOVER,
+                            btn_border,
+                            7.0,
                         )
-                        .fill(BG_BTN_SECONDARY)
-                        .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                        .rounding(egui::Rounding::same(7.0));
-
-                        if ui
-                            .add_sized([56.0, 28.0], folder_btn)
-                            .on_hover_text("Open output folder")
-                            .clicked()
+                        .on_hover_text("Open output folder")
+                        .clicked()
                         {
                             let _ = std::process::Command::new("xdg-open")
                                 .arg(&task.config.save_dir)
                                 .spawn();
                         }
 
-                        // Pause / Resume Button
+                        // Vector Pause / Resume Button
                         if task.status.is_active() || task.status == TaskStatus::Queued {
-                            let pause_btn = egui::Button::new(
-                                egui::RichText::new("|| Pause")
-                                    .size(12.5)
-                                    .color(TEXT_PRIMARY),
+                            if icon_button(
+                                ui,
+                                egui::vec2(78.0, 28.0),
+                                Some(SvgIcon::Pause),
+                                HIG_LABEL_PRIMARY,
+                                "Pause",
+                                HIG_LABEL_PRIMARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                btn_border,
+                                7.0,
                             )
-                            .fill(BG_BTN_SECONDARY)
-                            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                            .rounding(egui::Rounding::same(7.0));
-
-                            if ui.add_sized([74.0, 28.0], pause_btn).clicked() {
+                            .clicked()
+                            {
                                 cancel_id = Some(task.id);
                             }
                         } else if task.status != TaskStatus::Completed {
-                            let resume_btn = egui::Button::new(
-                                egui::RichText::new("▸ Resume")
-                                    .size(12.5)
-                                    .color(TEXT_PRIMARY),
+                            if icon_button(
+                                ui,
+                                egui::vec2(84.0, 28.0),
+                                Some(SvgIcon::Play),
+                                HIG_SYSTEM_GREEN,
+                                "Resume",
+                                HIG_LABEL_PRIMARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                btn_border,
+                                7.0,
                             )
-                            .fill(BG_BTN_SECONDARY)
-                            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
-                            .rounding(egui::Rounding::same(7.0));
-
-                            if ui.add_sized([80.0, 28.0], resume_btn).clicked() {
+                            .clicked()
+                            {
                                 retry_id = Some(task.id);
                             }
                         }
@@ -1140,37 +1236,41 @@ impl M3u8FrontendApp {
                     Self::pill_badge(
                         ui,
                         task.config.engine.short_label(),
-                        BADGE_GRAY_BG,
-                        BADGE_GRAY_FG,
+                        HIG_BG_TERTIARY,
+                        HIG_LABEL_SECONDARY,
                     );
                     Self::pill_badge(
                         ui,
                         &task.config.quality.label(),
-                        BADGE_GRAY_BG,
-                        BADGE_GRAY_FG,
+                        HIG_BG_TERTIARY,
+                        HIG_LABEL_SECONDARY,
                     );
 
                     let (st_bg, st_fg, st_label) = match &task.status {
-                        TaskStatus::Queued => (BADGE_GRAY_BG, BADGE_GRAY_FG, "Queued".to_string()),
+                        TaskStatus::Queued => {
+                            (HIG_BG_TERTIARY, HIG_LABEL_SECONDARY, "Queued".to_string())
+                        }
                         TaskStatus::Starting => {
-                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Starting".to_string())
+                            (HIG_PILL_BLUE_BG, HIG_PILL_BLUE_FG, "Starting".to_string())
                         }
-                        TaskStatus::Downloading => {
-                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Downloading".to_string())
-                        }
+                        TaskStatus::Downloading => (
+                            HIG_PILL_BLUE_BG,
+                            HIG_PILL_BLUE_FG,
+                            "Downloading".to_string(),
+                        ),
                         TaskStatus::Merging => {
-                            (BADGE_BLUE_BG, BADGE_BLUE_FG, "Merging".to_string())
+                            (HIG_PILL_BLUE_BG, HIG_PILL_BLUE_FG, "Merging".to_string())
                         }
                         TaskStatus::Completed => {
-                            (BADGE_GREEN_BG, BADGE_GREEN_FG, "Completed".to_string())
+                            (HIG_PILL_GREEN_BG, HIG_PILL_GREEN_FG, "Completed".to_string())
                         }
                         TaskStatus::Failed(err) => (
                             egui::Color32::from_rgb(60, 20, 24),
-                            DANGER_RED,
+                            HIG_SYSTEM_RED,
                             format!("Failed: {}", err),
                         ),
                         TaskStatus::Cancelled => {
-                            (BADGE_GRAY_BG, BADGE_GRAY_FG, "Paused".to_string())
+                            (HIG_BG_TERTIARY, HIG_LABEL_SECONDARY, "Paused".to_string())
                         }
                     };
                     Self::pill_badge(ui, &st_label, st_bg, st_fg);
@@ -1185,66 +1285,80 @@ impl M3u8FrontendApp {
                         .desired_height(16.0)
                         .rounding(egui::Rounding::same(8.0))
                         .fill(if task.status == TaskStatus::Completed {
-                            BADGE_GREEN_FG
+                            HIG_SYSTEM_GREEN
                         } else {
-                            ACCENT_BLUE
+                            HIG_SYSTEM_BLUE
                         })
                         .text(egui::RichText::new(pct_text).size(11.0).strong()),
                 );
 
                 ui.add_space(5.0);
 
-                // Card Row 4: Telemetry footer -> Speed | ETA | URL (using clean built-in font symbols)
+                // Card Row 4: Telemetry footer with Vector Bolt & Vector Clock icons
                 ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 5.0;
+                    inline_icon(ui, SvgIcon::Bolt, 13.0, HIG_LABEL_SECONDARY);
                     ui.label(
-                        egui::RichText::new(format!("Speed: {}", task.speed))
+                        egui::RichText::new(&task.speed)
                             .monospace()
                             .size(12.0)
-                            .color(TEXT_MUTED),
+                            .color(HIG_LABEL_SECONDARY),
                     );
-                    ui.label(egui::RichText::new("·").color(BORDER_SUBTLE));
+                    ui.add_space(8.0);
+                    inline_icon(ui, SvgIcon::Clock, 13.0, HIG_LABEL_SECONDARY);
                     ui.label(
-                        egui::RichText::new(format!("Time: {}", task.eta))
+                        egui::RichText::new(&task.eta)
                             .monospace()
                             .size(12.0)
-                            .color(TEXT_MUTED),
+                            .color(HIG_LABEL_SECONDARY),
                     );
-                    ui.label(egui::RichText::new("|").color(BORDER_SUBTLE));
+                    ui.add_space(6.0);
+                    ui.label(egui::RichText::new("|").color(HIG_SEPARATOR));
+                    ui.add_space(6.0);
                     ui.label(
                         egui::RichText::new(&task.config.url)
                             .monospace()
                             .size(12.0)
-                            .color(TEXT_MUTED),
+                            .color(HIG_LABEL_SECONDARY),
                     );
                 });
 
                 ui.add_space(2.0);
 
-                // Card Row 5: Minimalist `▸ Log` disclosure toggle
-                let log_toggle_text = if task.show_raw_logs {
-                    format!("▾ Log ({})", task.logs.len())
-                } else {
-                    "▸ Log".to_string()
-                };
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new(log_toggle_text)
-                                .size(12.0)
-                                .color(TEXT_MUTED),
+                // Card Row 5: Minimalist Vector Chevron + `Log` disclosure toggle
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let chev = if task.show_raw_logs {
+                        SvgIcon::ChevronDown
+                    } else {
+                        SvgIcon::ChevronRight
+                    };
+                    inline_icon(ui, chev, 11.0, HIG_LABEL_SECONDARY);
+                    let log_toggle_text = if task.show_raw_logs {
+                        format!("Log ({})", task.logs.len())
+                    } else {
+                        "Log".to_string()
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                egui::RichText::new(log_toggle_text)
+                                    .size(12.0)
+                                    .color(HIG_LABEL_SECONDARY),
+                            )
+                            .frame(false),
                         )
-                        .frame(false),
-                    )
-                    .clicked()
-                {
-                    task.show_raw_logs = !task.show_raw_logs;
-                }
+                        .clicked()
+                    {
+                        task.show_raw_logs = !task.show_raw_logs;
+                    }
+                });
 
                 if task.show_raw_logs {
                     ui.add_space(4.0);
                     egui::Frame::none()
-                        .fill(BG_INPUT)
-                        .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+                        .fill(HIG_BG_INPUT_WELL)
+                        .stroke(egui::Stroke::new(1.0_f32, HIG_SEPARATOR))
                         .rounding(egui::Rounding::same(8.0))
                         .inner_margin(egui::Margin::same(8.0))
                         .show(ui, |ui| {
@@ -1263,7 +1377,7 @@ impl M3u8FrontendApp {
                                                     egui::RichText::new(line)
                                                         .monospace()
                                                         .size(11.5)
-                                                        .color(TEXT_MUTED),
+                                                        .color(HIG_LABEL_SECONDARY),
                                                 )
                                                 .wrap(),
                                             );
@@ -1323,8 +1437,8 @@ impl eframe::App for M3u8FrontendApp {
         egui::TopBottomPanel::top("top_header_bar")
             .frame(
                 egui::Frame::none()
-                    .fill(BG_ROOT)
-                    .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .fill(HIG_BG_PRIMARY)
+                    .stroke(egui::Stroke::new(1.0_f32, HIG_SEPARATOR))
                     .inner_margin(egui::Margin::symmetric(18.0, 10.0)),
             )
             .show(ctx, |ui| {
@@ -1332,9 +1446,26 @@ impl eframe::App for M3u8FrontendApp {
                 if let Some((msg, is_err)) = &self.status_banner.clone() {
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        let color = if *is_err { DANGER_RED } else { BADGE_GREEN_FG };
+                        let color = if *is_err {
+                            HIG_SYSTEM_RED
+                        } else {
+                            HIG_SYSTEM_GREEN
+                        };
                         ui.colored_label(color, msg);
-                        if ui.small_button("×").clicked() {
+                        if icon_button(
+                            ui,
+                            egui::vec2(22.0, 22.0),
+                            Some(SvgIcon::Close),
+                            HIG_LABEL_SECONDARY,
+                            "",
+                            HIG_LABEL_SECONDARY,
+                            egui::Color32::TRANSPARENT,
+                            HIG_BG_TERTIARY,
+                            egui::Stroke::NONE,
+                            4.0,
+                        )
+                        .clicked()
+                        {
                             self.status_banner = None;
                         }
                     });
@@ -1344,7 +1475,7 @@ impl eframe::App for M3u8FrontendApp {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::none()
-                    .fill(BG_ROOT)
+                    .fill(HIG_BG_PRIMARY)
                     .inner_margin(egui::Margin::symmetric(18.0, 14.0)),
             )
             .show(ctx, |ui| {
@@ -1366,6 +1497,9 @@ mod tests {
 
     #[test]
     fn test_sanitize_filename() {
-        assert_eq!(sanitize_filename("Sample: Video/Test?"), "Sample_ Video_Test_");
+        assert_eq!(
+            sanitize_filename("Sample: Video/Test?"),
+            "Sample_ Video_Test_"
+        );
     }
 }

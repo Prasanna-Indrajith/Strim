@@ -2,6 +2,7 @@ mod app;
 mod command;
 mod config;
 mod engine;
+mod icons;
 mod model;
 
 use app::M3u8FrontendApp;
