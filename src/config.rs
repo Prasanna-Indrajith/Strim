@@ -2,12 +2,18 @@ use crate::model::{default_downloads_dir, resolve_binary_path, HeaderPreset};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+fn default_ui_scale() -> f32 {
+    1.15
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub binary_path: PathBuf,
     pub default_save_dir: PathBuf,
     pub max_concurrent: usize,
     pub auto_increment_name: bool,
+    #[serde(default = "default_ui_scale")]
+    pub ui_scale: f32,
     pub presets: Vec<HeaderPreset>,
 }
 
@@ -18,6 +24,7 @@ impl Default for AppSettings {
             default_save_dir: default_downloads_dir(),
             max_concurrent: 2,
             auto_increment_name: true,
+            ui_scale: default_ui_scale(),
             presets: vec![HeaderPreset::default()],
         }
     }
@@ -50,6 +57,7 @@ impl AppSettings {
                 if settings.presets.is_empty() {
                     settings.presets.push(HeaderPreset::default());
                 }
+                settings.ui_scale = settings.ui_scale.clamp(0.75, 2.25);
                 return settings;
             }
         }

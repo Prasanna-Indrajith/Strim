@@ -17,6 +17,7 @@ pub struct M3u8FrontendApp {
     pub new_preset_name: String,
     pub selected_preset_idx: usize,
     pub status_banner: Option<(String, bool)>, // (message, is_error)
+    pub next_auto_index: u64,
 
     // Queue & logs state
     pub tasks: Vec<DownloadTask>,
@@ -31,6 +32,9 @@ pub struct M3u8FrontendApp {
 impl M3u8FrontendApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
+        cc.egui_ctx.set_zoom_factor(settings.ui_scale);
+        Self::configure_visuals(&cc.egui_ctx);
+
         let mut draft = DownloadConfig::default();
         draft.save_dir = settings.default_save_dir.clone();
 
@@ -45,11 +49,55 @@ impl M3u8FrontendApp {
             new_preset_name: String::new(),
             selected_preset_idx: 0,
             status_banner: None,
+            next_auto_index: 2,
             tasks: Vec::new(),
             selected_task_id: None,
             auto_scroll_logs: true,
             cmd_tx,
             evt_rx,
+        }
+    }
+
+    fn configure_visuals(ctx: &egui::Context) {
+        let mut style = (*ctx.style()).clone();
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.button_padding = egui::vec2(10.0, 5.0);
+        style.spacing.window_margin = egui::Margin::same(10.0);
+        style.visuals.widgets.noninteractive.rounding = egui::Rounding::same(6.0);
+        style.visuals.widgets.inactive.rounding = egui::Rounding::same(5.0);
+        style.visuals.widgets.hovered.rounding = egui::Rounding::same(5.0);
+        style.visuals.widgets.active.rounding = egui::Rounding::same(5.0);
+        ctx.set_style(style);
+    }
+
+    fn set_ui_scale(&mut self, ctx: &egui::Context, new_scale: f32) {
+        let clamped = (new_scale * 20.0).round() / 20.0; // snap to 5% increments
+        let clamped = clamped.clamp(0.75, 2.25);
+        self.settings.ui_scale = clamped;
+        ctx.set_zoom_factor(clamped);
+        let _ = self.settings.save();
+    }
+
+    fn handle_keyboard_zoom(&mut self, ctx: &egui::Context) {
+        let mut delta = 0.0_f32;
+        let mut reset = false;
+        ctx.input(|i| {
+            if i.modifiers.ctrl || i.modifiers.command {
+                if i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals) {
+                    delta += 0.10;
+                }
+                if i.key_pressed(egui::Key::Minus) {
+                    delta -= 0.10;
+                }
+                if i.key_pressed(egui::Key::Num0) {
+                    reset = true;
+                }
+            }
+        });
+        if reset {
+            self.set_ui_scale(ctx, 1.0);
+        } else if delta.abs() > f32::EPSILON {
+            self.set_ui_scale(ctx, self.settings.ui_scale + delta);
         }
     }
 
@@ -105,10 +153,30 @@ impl M3u8FrontendApp {
             return;
         }
 
-        // If user pasted a full cURL or CLI command directly into the URL field, parse it first
-        if trimmed_url.contains(" -H ") || trimmed_url.starts_with("curl ") || trimmed_url.contains('\n') {
-            self.apply_smart_paste(&trimmed_url.clone());
+        if trimmed_url.contains(" -H ")
+            || trimmed_url.starts_with("curl ")
+            || trimmed_url.contains('\n')
+        {
+            self.apply_smart_paste(&trimmed_url);
         }
+
+        // Strip trailing file extension if user accidentally typed "my_video.mp4"
+        let clean_name = self
+            .draft
+            .save_name
+            .trim()
+            .trim_end_matches(".mp4")
+            .trim_end_matches(".mkv")
+            .trim_end_matches(".ts")
+            .trim()
+            .to_string();
+
+        let final_name = if clean_name.is_empty() {
+            format!("video_{}", self.tasks.len() + 1)
+        } else {
+            clean_name
+        };
+        self.draft.save_name = final_name.clone();
 
         let mut task_config = self.draft.clone();
         task_config.url = task_config.url.trim().to_string();
@@ -124,15 +192,16 @@ impl M3u8FrontendApp {
             config: task_config,
         });
 
-        // Auto-increment numeric save_name (e.g. "1" -> "2") for rapid queuing
+        // Increment output name for the next download if Auto +1 is checked
         if self.settings.auto_increment_name {
-            if let Ok(num) = self.draft.save_name.trim().parse::<u64>() {
-                self.draft.save_name = (num + 1).to_string();
-            }
+            self.draft.save_name = increment_save_name(&final_name, &mut self.next_auto_index);
         }
 
         self.draft.url.clear();
-        self.status_banner = Some(("Task added to download queue.".to_string(), false));
+        self.status_banner = Some((
+            format!("Queued '{}' for download.", final_name),
+            false,
+        ));
     }
 
     fn apply_smart_paste(&mut self, raw: &str) {
@@ -158,31 +227,29 @@ impl M3u8FrontendApp {
         }
     }
 
-    fn render_top_bar(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+    fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
             ui.heading("🎬 N_m3u8DL-RE Desktop");
             ui.separator();
 
+            // Binary status badge
             let bin_ok = is_binary_available(&self.settings.binary_path);
             let status_color = if bin_ok {
-                egui::Color32::from_rgb(80, 200, 120)
+                egui::Color32::from_rgb(80, 210, 125)
             } else {
-                egui::Color32::from_rgb(240, 90, 90)
+                egui::Color32::from_rgb(245, 95, 95)
             };
 
             ui.colored_label(
                 status_color,
                 if bin_ok {
-                    format!("✔ Binary: {}", self.settings.binary_path.to_string_lossy())
+                    format!("✔ {}", self.settings.binary_path.to_string_lossy())
                 } else {
-                    format!(
-                        "✖ Binary Not Found: {}",
-                        self.settings.binary_path.to_string_lossy()
-                    )
+                    format!("✖ Missing: {}", self.settings.binary_path.to_string_lossy())
                 },
             );
 
-            if ui.button("Locate Binary...").clicked() {
+            if ui.small_button("Locate Binary...").clicked() {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title("Select N_m3u8DL-RE Executable")
                     .pick_file()
@@ -192,287 +259,462 @@ impl M3u8FrontendApp {
                 }
             }
 
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("💾 Save Settings").clicked() {
-                    self.settings.default_save_dir = self.draft.save_dir.clone();
-                    match self.settings.save() {
-                        Ok(_) => {
-                            self.status_banner =
-                                Some(("Settings and presets saved.".to_string(), false));
-                        }
-                        Err(e) => {
-                            self.status_banner =
-                                Some((format!("Failed to save settings: {}", e), true));
-                        }
+            ui.separator();
+
+            // UI Scale / Zoom Controls
+            ui.label("🔍 UI Scale:");
+            if ui
+                .button(egui::RichText::new(" − ").strong())
+                .on_hover_text("Zoom Out (Ctrl + -)")
+                .clicked()
+            {
+                self.set_ui_scale(ctx, self.settings.ui_scale - 0.10);
+            }
+
+            let pct = (self.settings.ui_scale * 100.0).round() as i32;
+            if ui
+                .button(egui::RichText::new(format!("{}%", pct)).monospace())
+                .on_hover_text("Click to reset to 115% default (or press Ctrl + 0 for 100%)")
+                .clicked()
+            {
+                self.set_ui_scale(ctx, 1.15);
+            }
+
+            if ui
+                .button(egui::RichText::new(" + ").strong())
+                .on_hover_text("Zoom In (Ctrl + +)")
+                .clicked()
+            {
+                self.set_ui_scale(ctx, self.settings.ui_scale + 0.10);
+            }
+
+            ui.separator();
+
+            // Max concurrent jobs
+            ui.label("Concurrent:");
+            let mut max_c = self.settings.max_concurrent;
+            if ui
+                .add(egui::DragValue::new(&mut max_c).range(1..=8))
+                .changed()
+            {
+                self.settings.max_concurrent = max_c;
+                let _ = self.cmd_tx.send(ManagerCommand::SetMaxConcurrent(max_c));
+            }
+
+            ui.separator();
+
+            if ui.button("💾 Save Settings").clicked() {
+                self.settings.default_save_dir = self.draft.save_dir.clone();
+                match self.settings.save() {
+                    Ok(_) => {
+                        self.status_banner =
+                            Some(("Settings, UI scale, and presets saved.".to_string(), false));
+                    }
+                    Err(e) => {
+                        self.status_banner =
+                            Some((format!("Failed to save settings: {}", e), true));
                     }
                 }
-
-                ui.separator();
-                ui.label("Max Concurrent:");
-                let mut max_c = self.settings.max_concurrent;
-                if ui
-                    .add(egui::DragValue::new(&mut max_c).range(1..=8))
-                    .changed()
-                {
-                    self.settings.max_concurrent = max_c;
-                    let _ = self.cmd_tx.send(ManagerCommand::SetMaxConcurrent(max_c));
-                }
-            });
+            }
         });
     }
 
     fn render_new_task_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::group(ui.style()).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.strong("➕ New Download Task");
-                ui.separator();
+        egui::Frame::group(ui.style())
+            .inner_margin(egui::Margin::same(10.0))
+            .show(ui, |ui| {
+                // Header toolbar: Title, Preset Selector, Smart Paste
+                ui.horizontal_wrapped(|ui| {
+                    ui.strong(egui::RichText::new("➕ New Download Task").size(15.0));
+                    ui.separator();
 
-                // Preset selector
-                ui.label("Preset:");
-                let current_preset_name = self
-                    .settings
-                    .presets
-                    .get(self.selected_preset_idx)
-                    .map(|p| p.name.clone())
-                    .unwrap_or_else(|| "Custom".to_string());
+                    ui.label("Preset:");
+                    let current_preset_name = self
+                        .settings
+                        .presets
+                        .get(self.selected_preset_idx)
+                        .map(|p| p.name.clone())
+                        .unwrap_or_else(|| "Custom".to_string());
 
-                egui::ComboBox::from_id_salt("preset_combo")
-                    .selected_text(current_preset_name)
-                    .show_ui(ui, |ui| {
-                        for idx in 0..self.settings.presets.len() {
-                            let name = self.settings.presets[idx].name.clone();
-                            if ui
-                                .selectable_label(self.selected_preset_idx == idx, name)
-                                .clicked()
-                            {
-                                self.selected_preset_idx = idx;
-                                let p = &self.settings.presets[idx];
-                                self.draft.headers = p.headers.clone();
-                                self.draft.binary_merge = p.binary_merge;
-                                self.draft.auto_select = p.auto_select;
-                                self.draft.no_log = p.no_log;
-                                self.draft.mux_format = p.mux_format;
+                    egui::ComboBox::from_id_salt("preset_combo")
+                        .selected_text(current_preset_name)
+                        .show_ui(ui, |ui| {
+                            for idx in 0..self.settings.presets.len() {
+                                let name = self.settings.presets[idx].name.clone();
+                                if ui
+                                    .selectable_label(self.selected_preset_idx == idx, name)
+                                    .clicked()
+                                {
+                                    self.selected_preset_idx = idx;
+                                    let p = &self.settings.presets[idx];
+                                    self.draft.headers = p.headers.clone();
+                                    self.draft.binary_merge = p.binary_merge;
+                                    self.draft.auto_select = p.auto_select;
+                                    self.draft.no_log = p.no_log;
+                                    self.draft.mux_format = p.mux_format;
+                                }
                             }
-                        }
-                    });
+                        });
 
-                if ui.button("Reset to example.md").clicked() {
-                    self.draft.headers = default_example_headers();
-                    self.draft.auto_select = true;
-                    self.draft.no_log = true;
-                    self.draft.binary_merge = true;
-                    self.draft.mux_format = MuxFormat::Mp4;
+                    if ui.button("↺ Reset to example.md").clicked() {
+                        self.draft.headers = default_example_headers();
+                        self.draft.auto_select = true;
+                        self.draft.no_log = true;
+                        self.draft.binary_merge = true;
+                        self.draft.mux_format = MuxFormat::Mp4;
+                    }
+
+                    if ui.button("📋 Smart Paste (cURL / CLI)").clicked() {
+                        self.show_smart_paste_modal = !self.show_smart_paste_modal;
+                    }
+                });
+
+                if self.show_smart_paste_modal {
+                    ui.add_space(4.0);
+                    egui::Frame::canvas(ui.style())
+                        .inner_margin(egui::Margin::same(8.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                "Paste a browser 'Copy as cURL' command or N_m3u8DL-RE snippet:",
+                            );
+                            ui.add(
+                                egui::TextEdit::multiline(&mut self.smart_paste_buffer)
+                                    .desired_rows(3)
+                                    .desired_width(f32::INFINITY)
+                                    .font(egui::TextStyle::Monospace),
+                            );
+                            ui.horizontal(|ui| {
+                                if ui.button("✔ Apply Extracted URL & Headers").clicked() {
+                                    let buf = self.smart_paste_buffer.clone();
+                                    self.apply_smart_paste(&buf);
+                                    self.smart_paste_buffer.clear();
+                                    self.show_smart_paste_modal = false;
+                                }
+                                if ui.button("Close").clicked() {
+                                    self.show_smart_paste_modal = false;
+                                }
+                            });
+                        });
                 }
 
-                if ui.button("📋 Smart Paste (cURL / CLI)").clicked() {
-                    self.show_smart_paste_modal = !self.show_smart_paste_modal;
+                ui.add_space(6.0);
+
+                // Responsive 2-column form grid for Stream URL, Output Name, and Save Directory
+                let avail_w = ui.available_width();
+                let label_w = 115.0;
+                let right_controls_w = 175.0;
+
+                // Row 1: Stream URL
+                ui.horizontal(|ui| {
+                    ui.add_sized(
+                        [label_w, 24.0],
+                        egui::Label::new(egui::RichText::new("Stream URL:").strong()),
+                    );
+
+                    let url_w = (avail_w - label_w - right_controls_w - 24.0).max(160.0);
+                    let url_res = ui.add_sized(
+                        [url_w, 26.0],
+                        egui::TextEdit::singleline(&mut self.draft.url).hint_text(
+                            "https://.../master.m3u8 (or paste full cURL command here)",
+                        ),
+                    );
+                    if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        self.enqueue_current_draft();
+                    }
+
+                    let add_btn = egui::Button::new(
+                        egui::RichText::new("⬇ Add to Queue")
+                            .strong()
+                            .color(egui::Color32::WHITE),
+                    )
+                    .fill(egui::Color32::from_rgb(45, 130, 220));
+
+                    if ui.add_sized([right_controls_w, 28.0], add_btn).clicked() {
+                        self.enqueue_current_draft();
+                    }
+                });
+
+                // Row 2: Output File Name (--save-name) + Format + Auto-increment
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_sized(
+                        [label_w, 24.0],
+                        egui::Label::new(egui::RichText::new("Output Name:").strong()),
+                    );
+
+                    let name_w = ((avail_w - label_w) * 0.36).clamp(150.0, 340.0);
+                    let name_res = ui.add_sized(
+                        [name_w, 26.0],
+                        egui::TextEdit::singleline(&mut self.draft.save_name)
+                            .hint_text("Enter output filename (e.g. episode_01 or 1)"),
+                    );
+                    if name_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        self.enqueue_current_draft();
+                    }
+
+                    let ext = match self.draft.mux_format {
+                        MuxFormat::Mp4 => ".mp4",
+                        MuxFormat::Mkv => ".mkv",
+                        MuxFormat::Ts => ".ts",
+                        MuxFormat::None => "",
+                    };
+                    if !ext.is_empty() {
+                        ui.label(
+                            egui::RichText::new(ext)
+                                .monospace()
+                                .color(egui::Color32::from_rgb(130, 200, 255)),
+                        );
+                    }
+
+                    ui.checkbox(&mut self.settings.auto_increment_name, "Auto +1")
+                        .on_hover_text(
+                            "Automatically increments numeric or numbered output names (e.g. 1 -> 2, video_1 -> video_2) after queuing",
+                        );
+
+                    if ui
+                        .small_button("Timestamp")
+                        .on_hover_text("Generate a unique timestamp output name")
+                        .clicked()
+                    {
+                        let secs = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_secs())
+                            .unwrap_or(0);
+                        self.draft.save_name = format!("video_{}", secs);
+                    }
+
+                    ui.separator();
+                    ui.label("Format (-M):");
+                    egui::ComboBox::from_id_salt("mux_format_combo")
+                        .selected_text(self.draft.mux_format.label())
+                        .show_ui(ui, |ui| {
+                            for fmt in [
+                                MuxFormat::Mp4,
+                                MuxFormat::Mkv,
+                                MuxFormat::Ts,
+                                MuxFormat::None,
+                            ] {
+                                ui.selectable_value(&mut self.draft.mux_format, fmt, fmt.label());
+                            }
+                        });
+                });
+
+                // Row 3: Output Folder (--save-dir)
+                ui.horizontal(|ui| {
+                    ui.add_sized(
+                        [label_w, 24.0],
+                        egui::Label::new(egui::RichText::new("Output Folder:").strong()),
+                    );
+
+                    let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
+                    let dir_w = (avail_w - label_w - 110.0).max(160.0);
+                    if ui
+                        .add_sized([dir_w, 26.0], egui::TextEdit::singleline(&mut dir_str))
+                        .changed()
+                    {
+                        self.draft.save_dir = std::path::PathBuf::from(dir_str);
+                    }
+                    if ui.add_sized([95.0, 26.0], egui::Button::new("📁 Browse...")).clicked() {
+                        if let Some(folder) = rfd::FileDialog::new()
+                            .set_title("Select Output Download Directory")
+                            .pick_folder()
+                        {
+                            self.draft.save_dir = folder;
+                        }
+                    }
+                });
+
+                ui.add_space(2.0);
+
+                // Row 4: Options & Performance Controls
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.draft.auto_select, "--auto-select");
+                    ui.checkbox(&mut self.draft.binary_merge, "--binary-merge");
+                    ui.checkbox(&mut self.draft.no_log, "--no-log");
+                    ui.checkbox(&mut self.draft.concurrent_download, "-mt (Concurrent A/V)");
+                    ui.checkbox(&mut self.draft.del_after_done, "--del-after-done");
+
+                    ui.separator();
+                    ui.label("Threads:");
+                    ui.add(egui::DragValue::new(&mut self.draft.thread_count).range(1..=64));
+
+                    ui.label("Retries:");
+                    ui.add(egui::DragValue::new(&mut self.draft.retry_count).range(1..=30));
+
+                    ui.separator();
+                    ui.label("Range:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.draft.custom_range)
+                            .hint_text("e.g. 05:00-20:00")
+                            .desired_width(105.0),
+                    );
+                });
+
+                ui.add_space(4.0);
+
+                // Row 5: Responsive HTTP Headers Section (-H)
+                self.render_headers_section(ui);
+
+                // Row 6: Live Command Preview (matching example.md)
+                egui::CollapsingHeader::new("💻 CLI Command Preview (example.md format)")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        let preview =
+                            format_shell_preview(&self.settings.binary_path, &self.draft);
+                        ui.horizontal(|ui| {
+                            if ui.small_button("📋 Copy Command").clicked() {
+                                ui.output_mut(|o| o.copied_text = preview.clone());
+                                self.status_banner =
+                                    Some(("CLI command copied to clipboard.".to_string(), false));
+                            }
+                        });
+                        ui.add(
+                            egui::TextEdit::multiline(&mut preview.as_str())
+                                .font(egui::TextStyle::Monospace)
+                                .desired_rows(4)
+                                .desired_width(f32::INFINITY),
+                        );
+                    });
+            });
+    }
+
+    fn render_headers_section(&mut self, ui: &mut egui::Ui) {
+        let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
+        egui::CollapsingHeader::new(
+            egui::RichText::new(format!(
+                "🌐 HTTP Headers (-H)  [{}/{} active]",
+                active_headers,
+                self.draft.headers.len()
+            ))
+            .strong(),
+        )
+        .default_open(true)
+        .show(ui, |ui| {
+            // Toolbar for quick header insertion & presets
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("➕ Add Empty Header").clicked() {
+                    self.draft.headers.push(HeaderEntry::new("", "", true));
+                }
+
+                ui.label("Quick add:");
+                for (quick_key, default_val) in [
+                    ("Referer", "https://"),
+                    ("Origin", "https://"),
+                    (
+                        "User-Agent",
+                        "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
+                    ),
+                    ("Cookie", ""),
+                    ("Authorization", "Bearer "),
+                ] {
+                    if ui.small_button(quick_key).clicked() {
+                        if let Some(existing) = self
+                            .draft
+                            .headers
+                            .iter_mut()
+                            .find(|h| h.key.eq_ignore_ascii_case(quick_key))
+                        {
+                            existing.enabled = true;
+                        } else {
+                            self.draft.headers.push(HeaderEntry::new(
+                                quick_key,
+                                default_val,
+                                true,
+                            ));
+                        }
+                    }
+                }
+
+                ui.separator();
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_preset_name)
+                        .hint_text("Preset name...")
+                        .desired_width(130.0),
+                );
+                if ui.small_button("💾 Save Preset").clicked()
+                    && !self.new_preset_name.trim().is_empty()
+                {
+                    self.settings.presets.push(HeaderPreset {
+                        name: self.new_preset_name.trim().to_string(),
+                        headers: self.draft.headers.clone(),
+                        binary_merge: self.draft.binary_merge,
+                        auto_select: self.draft.auto_select,
+                        no_log: self.draft.no_log,
+                        mux_format: self.draft.mux_format,
+                    });
+                    self.selected_preset_idx = self.settings.presets.len() - 1;
+                    self.new_preset_name.clear();
+                    let _ = self.settings.save();
+                    self.status_banner = Some(("Saved new header preset.".to_string(), false));
                 }
             });
-
-            if self.show_smart_paste_modal {
-                ui.add_space(4.0);
-                egui::Frame::canvas(ui.style()).show(ui, |ui| {
-                    ui.label("Paste a browser 'Copy as cURL' command or N_m3u8DL-RE command snippet:");
-                    ui.add(
-                        egui::TextEdit::multiline(&mut self.smart_paste_buffer)
-                            .desired_rows(3)
-                            .desired_width(f32::INFINITY)
-                            .font(egui::TextStyle::Monospace),
-                    );
-                    ui.horizontal(|ui| {
-                        if ui.button("Apply Extracted URL & Headers").clicked() {
-                            let buf = self.smart_paste_buffer.clone();
-                            self.apply_smart_paste(&buf);
-                            self.smart_paste_buffer.clear();
-                            self.show_smart_paste_modal = false;
-                        }
-                        if ui.button("Close").clicked() {
-                            self.show_smart_paste_modal = false;
-                        }
-                    });
-                });
-            }
 
             ui.add_space(4.0);
 
-            // Row 1: Stream URL & Add to Queue button
-            ui.horizontal(|ui| {
-                ui.label("M3U8 / MPD URL:");
-                let url_res = ui.add(
-                    egui::TextEdit::singleline(&mut self.draft.url)
-                        .hint_text("https://.../master.m3u8 (or paste full cURL command)")
-                        .desired_width(ui.available_width() - 160.0),
-                );
-                if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    self.enqueue_current_draft();
-                }
+            // Responsive scrollable list of headers that adapts proportionally to window width
+            let mut remove_idx: Option<usize> = None;
 
-                let add_btn = egui::Button::new(
-                    egui::RichText::new("⬇ Add to Queue").strong(),
-                );
-                if ui.add_sized([145.0, 26.0], add_btn).clicked() {
-                    self.enqueue_current_draft();
-                }
-            });
-
-            // Row 2: Save Name, Auto-increment, Output Folder, Format
-            ui.horizontal(|ui| {
-                ui.label("Save Name (--save-name):");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.draft.save_name)
-                        .desired_width(90.0),
-                );
-                ui.checkbox(&mut self.settings.auto_increment_name, "Auto +1");
-
-                ui.separator();
-                ui.label("Output Dir:");
-                let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
-                if ui
-                    .add(egui::TextEdit::singleline(&mut dir_str).desired_width(220.0))
-                    .changed()
-                {
-                    self.draft.save_dir = std::path::PathBuf::from(dir_str);
-                }
-                if ui.button("Browse...").clicked() {
-                    if let Some(folder) = rfd::FileDialog::new()
-                        .set_title("Select Output Download Directory")
-                        .pick_folder()
-                    {
-                        self.draft.save_dir = folder;
-                    }
-                }
-
-                ui.separator();
-                ui.label("Mux (-M):");
-                egui::ComboBox::from_id_salt("mux_format_combo")
-                    .selected_text(self.draft.mux_format.label())
-                    .show_ui(ui, |ui| {
-                        for fmt in [
-                            MuxFormat::Mp4,
-                            MuxFormat::Mkv,
-                            MuxFormat::Ts,
-                            MuxFormat::None,
-                        ] {
-                            ui.selectable_value(&mut self.draft.mux_format, fmt, fmt.label());
-                        }
-                    });
-            });
-
-            // Row 3: Flags & Thread Count
-            ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut self.draft.auto_select, "--auto-select");
-                ui.checkbox(&mut self.draft.binary_merge, "--binary-merge");
-                ui.checkbox(&mut self.draft.no_log, "--no-log");
-                ui.checkbox(&mut self.draft.concurrent_download, "-mt (Concurrent A/V)");
-                ui.checkbox(&mut self.draft.del_after_done, "--del-after-done");
-
-                ui.separator();
-                ui.label("Threads:");
-                ui.add(egui::DragValue::new(&mut self.draft.thread_count).range(1..=64));
-
-                ui.label("Retries:");
-                ui.add(egui::DragValue::new(&mut self.draft.retry_count).range(1..=30));
-
-                ui.separator();
-                ui.label("Range:");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.draft.custom_range)
-                        .hint_text("e.g. 05:00-20:00")
-                        .desired_width(95.0),
-                );
-            });
-
-            // Row 4: HTTP Headers Table (-H)
-            egui::CollapsingHeader::new(format!(
-                "🌐 HTTP Headers (-H) [{} active]",
-                self.draft.headers.iter().filter(|h| h.enabled).count()
-            ))
-            .default_open(true)
-            .show(ui, |ui| {
-                let mut remove_idx: Option<usize> = None;
-                egui::Grid::new("headers_grid")
-                    .striped(true)
-                    .num_columns(4)
-                    .spacing([8.0, 4.0])
-                    .show(ui, |ui| {
-                        for (idx, header) in self.draft.headers.iter_mut().enumerate() {
-                            ui.checkbox(&mut header.enabled, "");
-                            ui.add(
-                                egui::TextEdit::singleline(&mut header.key)
-                                    .hint_text("Header Name (e.g. Referer)")
-                                    .desired_width(130.0),
-                            );
-                            ui.add(
-                                egui::TextEdit::singleline(&mut header.value)
-                                    .hint_text("Header Value")
-                                    .desired_width(ui.available_width() - 45.0),
-                            );
-                            if ui.small_button("✖").clicked() {
-                                remove_idx = Some(idx);
-                            }
-                            ui.end_row();
-                        }
-                    });
-
-                if let Some(idx) = remove_idx {
-                    self.draft.headers.remove(idx);
-                }
-
-                ui.horizontal(|ui| {
-                    if ui.small_button("➕ Add Header").clicked() {
-                        self.draft
-                            .headers
-                            .push(HeaderEntry::new("", "", true));
-                    }
-                    ui.separator();
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.new_preset_name)
-                            .hint_text("New preset name...")
-                            .desired_width(140.0),
-                    );
-                    if ui.small_button("Save as Preset").clicked()
-                        && !self.new_preset_name.trim().is_empty()
-                    {
-                        self.settings.presets.push(HeaderPreset {
-                            name: self.new_preset_name.trim().to_string(),
-                            headers: self.draft.headers.clone(),
-                            binary_merge: self.draft.binary_merge,
-                            auto_select: self.draft.auto_select,
-                            no_log: self.draft.no_log,
-                            mux_format: self.draft.mux_format,
-                        });
-                        self.selected_preset_idx = self.settings.presets.len() - 1;
-                        self.new_preset_name.clear();
-                        let _ = self.settings.save();
-                    }
-                });
-            });
-
-            // Row 5: Live Command Preview (matching example.md)
-            egui::CollapsingHeader::new("💻 CLI Command Preview (example.md format)")
-                .default_open(false)
+            egui::ScrollArea::vertical()
+                .id_salt("headers_scroll_area")
+                .max_height(155.0)
+                .auto_shrink([false, true])
                 .show(ui, |ui| {
-                    let preview =
-                        format_shell_preview(&self.settings.binary_path, &self.draft);
-                    ui.horizontal(|ui| {
-                        if ui.small_button("📋 Copy Command").clicked() {
-                            ui.output_mut(|o| o.copied_text = preview.clone());
-                            self.status_banner =
-                                Some(("CLI command copied to clipboard.".to_string(), false));
-                        }
-                    });
-                    ui.add(
-                        egui::TextEdit::multiline(&mut preview.as_str())
-                            .font(egui::TextStyle::Monospace)
-                            .desired_rows(4)
-                            .desired_width(f32::INFINITY),
-                    );
+                    for (idx, header) in self.draft.headers.iter_mut().enumerate() {
+                        let row_bg = if idx % 2 == 0 {
+                            ui.visuals().faint_bg_color
+                        } else {
+                            egui::Color32::TRANSPARENT
+                        };
+
+                        egui::Frame::none()
+                            .fill(row_bg)
+                            .inner_margin(egui::Margin::symmetric(6.0, 3.0))
+                            .rounding(egui::Rounding::same(4.0))
+                            .show(ui, |ui| {
+                                let row_width = ui.available_width();
+                                let checkbox_w = 24.0;
+                                let delete_w = 28.0;
+                                // Key column scales between 120px and 220px (~24% of width)
+                                let key_w = (row_width * 0.24).clamp(115.0, 220.0);
+                                // Value column takes all remaining horizontal space
+                                let val_w =
+                                    (row_width - checkbox_w - key_w - delete_w - 28.0).max(120.0);
+
+                                ui.horizontal(|ui| {
+                                    ui.checkbox(&mut header.enabled, "")
+                                        .on_hover_text("Enable / disable this header");
+
+                                    ui.add_sized(
+                                        [key_w, 24.0],
+                                        egui::TextEdit::singleline(&mut header.key)
+                                            .hint_text("Header (e.g. Referer)"),
+                                    );
+
+                                    ui.add_sized(
+                                        [val_w, 24.0],
+                                        egui::TextEdit::singleline(&mut header.value)
+                                            .hint_text("Header value..."),
+                                    );
+
+                                    if ui
+                                        .add_sized([delete_w, 24.0], egui::Button::new("✖"))
+                                        .on_hover_text("Remove header")
+                                        .clicked()
+                                    {
+                                        remove_idx = Some(idx);
+                                    }
+                                });
+                            });
+                    }
                 });
+
+            if let Some(idx) = remove_idx {
+                self.draft.headers.remove(idx);
+            }
         });
     }
 
     fn render_queue_panel(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let active_count = self.tasks.iter().filter(|t| t.status.is_active()).count();
             let queued_count = self
                 .tasks
@@ -485,13 +727,16 @@ impl M3u8FrontendApp {
                 .filter(|t| t.status == TaskStatus::Completed)
                 .count();
 
-            ui.strong(format!(
-                "📥 Download Queue ({} total | {} active | {} queued | {} done)",
-                self.tasks.len(),
-                active_count,
-                queued_count,
-                completed_count
-            ));
+            ui.strong(
+                egui::RichText::new(format!(
+                    "📥 Download Queue ({} total | {} active | {} queued | {} done)",
+                    self.tasks.len(),
+                    active_count,
+                    queued_count,
+                    completed_count
+                ))
+                .size(15.0),
+            );
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.small_button("🧹 Clear Completed").clicked() {
@@ -505,9 +750,11 @@ impl M3u8FrontendApp {
 
         if self.tasks.is_empty() {
             ui.vertical_centered(|ui| {
-                ui.add_space(20.0);
-                ui.weak("No downloads in queue. Paste an M3U8 URL above and click 'Add to Queue'.");
-                ui.add_space(20.0);
+                ui.add_space(16.0);
+                ui.weak(
+                    "No downloads in queue. Enter an Output Name & M3U8 URL above, then click 'Add to Queue'.",
+                );
+                ui.add_space(16.0);
             });
             return;
         }
@@ -523,19 +770,30 @@ impl M3u8FrontendApp {
                 for task in &self.tasks {
                     let is_selected = self.selected_task_id == Some(task.id);
                     let frame = if is_selected {
-                        egui::Frame::group(ui.style())
-                            .stroke(egui::Stroke::new(1.5_f32, egui::Color32::from_rgb(100, 160, 255)))
+                        egui::Frame::group(ui.style()).stroke(egui::Stroke::new(
+                            1.5_f32,
+                            egui::Color32::from_rgb(100, 160, 255),
+                        ))
                     } else {
                         egui::Frame::group(ui.style())
                     };
 
                     frame.show(ui, |ui| {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            let ext = match task.config.mux_format {
+                                MuxFormat::Mp4 => ".mp4",
+                                MuxFormat::Mkv => ".mkv",
+                                MuxFormat::Ts => ".ts",
+                                MuxFormat::None => "",
+                            };
                             if ui
                                 .selectable_label(
                                     is_selected,
-                                    egui::RichText::new(format!("📄 {}", task.config.save_name))
-                                        .strong(),
+                                    egui::RichText::new(format!(
+                                        "📄 {}{}",
+                                        task.config.save_name, ext
+                                    ))
+                                    .strong(),
                                 )
                                 .clicked()
                             {
@@ -593,10 +851,8 @@ impl M3u8FrontendApp {
                                         if ui.small_button("🔄 Retry").clicked() {
                                             retry_id = Some(task.id);
                                         }
-                                    } else {
-                                        if ui.small_button("⏹ Cancel").clicked() {
-                                            cancel_id = Some(task.id);
-                                        }
+                                    } else if ui.small_button("⏹ Cancel").clicked() {
+                                        cancel_id = Some(task.id);
                                     }
 
                                     if ui.small_button("📜 Logs").clicked() {
@@ -703,12 +959,46 @@ impl M3u8FrontendApp {
     }
 }
 
+/// Smartly increments a filename stem:
+/// - Pure number `"1"` -> `"2"`
+/// - Trailing number `"movie_01"` -> `"movie_02"`, `"ep-1"` -> `"ep-2"`
+/// - Any custom text `"my_video"` -> `"my_video_2"`
+fn increment_save_name(current: &str, fallback_counter: &mut u64) -> String {
+    let trimmed = current.trim();
+    if let Ok(num) = trimmed.parse::<u64>() {
+        *fallback_counter = num + 1;
+        return (num + 1).to_string();
+    }
+
+    // Check if the name ends with digits (e.g. "episode_01" or "part2")
+    let digit_start = trimmed
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_digit())
+        .last()
+        .map(|(idx, _)| idx);
+
+    if let Some(idx) = digit_start {
+        let prefix = &trimmed[..idx];
+        let digits = &trimmed[idx..];
+        if let Ok(num) = digits.parse::<u64>() {
+            let width = digits.len();
+            return format!("{}{:0width$}", prefix, num + 1, width = width);
+        }
+    }
+
+    let next = *fallback_counter;
+    *fallback_counter += 1;
+    format!("{}_{}", trimmed, next)
+}
+
 impl eframe::App for M3u8FrontendApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.handle_keyboard_zoom(ctx);
         self.process_engine_events();
 
         egui::TopBottomPanel::top("top_header_bar").show(ctx, |ui| {
-            self.render_top_bar(ui);
+            self.render_top_bar(ctx, ui);
             if let Some((msg, is_err)) = &self.status_banner.clone() {
                 ui.separator();
                 ui.horizontal(|ui| {
@@ -727,16 +1017,34 @@ impl eframe::App for M3u8FrontendApp {
 
         egui::TopBottomPanel::bottom("bottom_log_drawer")
             .resizable(true)
-            .default_height(175.0)
-            .min_height(90.0)
+            .default_height(165.0)
+            .min_height(80.0)
             .show(ctx, |ui| {
                 self.render_log_panel(ui);
             });
 
         egui::CentralPanel::default().show(ctx, |ui| {
-            self.render_new_task_panel(ui);
-            ui.add_space(6.0);
-            self.render_queue_panel(ui);
+            egui::ScrollArea::vertical()
+                .id_salt("main_central_scroll")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    self.render_new_task_panel(ui);
+                    ui.add_space(8.0);
+                    self.render_queue_panel(ui);
+                });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_increment_save_name() {
+        let mut counter = 2;
+        assert_eq!(increment_save_name("1", &mut counter), "2");
+        assert_eq!(increment_save_name("episode_01", &mut counter), "episode_02");
+        assert_eq!(increment_save_name("my_movie", &mut counter), "my_movie_2");
     }
 }

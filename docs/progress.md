@@ -63,3 +63,7 @@
 - [x] **3.3 End-to-End Verification & Git Milestones**:
   - Unit tests (`cargo test`) passing for CLI command generation, cURL header parsing, and progress line parsing.
   - Zero-warning build (`cargo build`) and clean Git commit history.
+- [x] **3.4 UI Refinements & Scaling**:
+  - Added prominent **Output Name** input with live extension preview (`.mp4`/`.mkv`/`.ts`), smart suffix auto-increment (`1` -> `2`, `episode_01` -> `episode_02`, `movie` -> `movie_2`), and a **Timestamp** name generator button.
+  - Redesigned the **HTTP Headers (-H)** section with a responsive proportional width layout (`24%` key / remaining width value), scrollable container, and quick-insert header buttons (`Referer`, `Origin`, `User-Agent`, `Cookie`, `Authorization`).
+  - Added **UI Scale / Zoom controls** (`−`, `115%`, `+`) in the top bar plus keyboard shortcuts (`Ctrl + +`, `Ctrl + -`, `Ctrl + 0`) persisted in `settings.json`.
