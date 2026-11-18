@@ -499,13 +499,6 @@ pub fn parse_ytdlp_info_json(json_str: &str) -> Result<FetchedMediaInfo, String>
         .unwrap_or("-")
         .to_string();
 
-    let extractor = v
-        .get("extractor_key")
-        .or_else(|| v.get("extractor"))
-        .and_then(|x| x.as_str())
-        .unwrap_or("Generic")
-        .to_string();
-
     let duration_secs = v
         .get("duration")
         .and_then(|x| x.as_f64())
@@ -541,7 +534,6 @@ pub fn parse_ytdlp_info_json(json_str: &str) -> Result<FetchedMediaInfo, String>
         title,
         uploader,
         duration_str,
-        extractor,
         resolutions,
     })
 }

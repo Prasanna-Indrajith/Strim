@@ -1,6 +1,6 @@
 use crate::model::{
     default_downloads_dir, is_binary_available, resolve_binary_path, resolve_command_or_alias,
-    resolve_ytdlp_binary_path, DownloaderEngine, HeaderPreset,
+    resolve_ytdlp_binary_path, DownloaderEngine,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -21,7 +21,6 @@ pub struct AppSettings {
     pub auto_increment_name: bool,
     #[serde(default = "default_ui_scale")]
     pub ui_scale: f32,
-    pub presets: Vec<HeaderPreset>,
 }
 
 impl Default for AppSettings {
@@ -34,7 +33,6 @@ impl Default for AppSettings {
             max_concurrent: 2,
             auto_increment_name: true,
             ui_scale: default_ui_scale(),
-            presets: vec![HeaderPreset::default()],
         }
     }
 }
@@ -46,13 +44,6 @@ impl AppSettings {
             DownloaderEngine::Nm3u8dlRe => &self.binary_path,
         };
         resolve_command_or_alias(configured)
-    }
-
-    pub fn active_command_name_for(&self, engine: DownloaderEngine) -> String {
-        match engine {
-            DownloaderEngine::YtDlp => self.ytdlp_binary_path.to_string_lossy().to_string(),
-            DownloaderEngine::Nm3u8dlRe => self.binary_path.to_string_lossy().to_string(),
-        }
     }
 
     pub fn config_file_path() -> PathBuf {
@@ -80,9 +71,6 @@ impl AppSettings {
                 }
                 if !is_binary_available(&settings.ytdlp_binary_path) {
                     settings.ytdlp_binary_path = resolve_ytdlp_binary_path();
-                }
-                if settings.presets.is_empty() {
-                    settings.presets.push(HeaderPreset::default());
                 }
                 settings.ui_scale = settings.ui_scale.clamp(0.75, 2.25);
                 return settings;

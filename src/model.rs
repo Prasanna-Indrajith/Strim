@@ -102,7 +102,6 @@ pub struct FetchedMediaInfo {
     pub title: String,
     pub uploader: String,
     pub duration_str: String,
-    pub extractor: String,
     pub resolutions: Vec<u64>,
 }
 
@@ -130,15 +129,6 @@ impl MuxFormat {
             MuxFormat::Mkv => Some("mkv"),
             MuxFormat::Ts => None,
             MuxFormat::None => None,
-        }
-    }
-
-    pub fn label(&self) -> &'static str {
-        match self {
-            MuxFormat::Mp4 => "MP4 (format=mp4)",
-            MuxFormat::Mkv => "MKV (format=mkv)",
-            MuxFormat::Ts => "TS (format=ts)",
-            MuxFormat::None => "No Muxing",
         }
     }
 }
@@ -435,29 +425,6 @@ impl DownloadTask {
             eta: String::from("-"),
             logs: Vec::new(),
             show_raw_logs: false,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct HeaderPreset {
-    pub name: String,
-    pub headers: Vec<HeaderEntry>,
-    pub binary_merge: bool,
-    pub auto_select: bool,
-    pub no_log: bool,
-    pub mux_format: MuxFormat,
-}
-
-impl Default for HeaderPreset {
-    fn default() -> Self {
-        Self {
-            name: "Default (example.md)".to_string(),
-            headers: default_example_headers(),
-            binary_merge: true,
-            auto_select: true,
-            no_log: true,
-            mux_format: MuxFormat::Mp4,
         }
     }
 }
