@@ -532,9 +532,12 @@ impl M3u8FrontendApp {
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        egui::RichText::new(format!("🎬 {} ({})", info.title, info.duration_str))
-                            .size(12.0)
-                            .color(BADGE_BLUE_FG),
+                        egui::RichText::new(format!(
+                            "🎬 {}  ·  {}  ·  {}",
+                            info.title, info.uploader, info.duration_str
+                        ))
+                        .size(12.0)
+                        .color(BADGE_BLUE_FG),
                     );
                     for &res_h in &info.resolutions {
                         let target_q = VideoQuality::from_height(res_h);
