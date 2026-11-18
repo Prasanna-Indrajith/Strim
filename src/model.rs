@@ -38,6 +38,10 @@ pub enum VideoQuality {
     Q1080p,
     Q720p,
     Q480p,
+    Q360p,
+    Q240p,
+    Q144p,
+    CustomHeight(u64),
     AudioMp3,
     AudioM4a,
 }
@@ -49,16 +53,67 @@ impl Default for VideoQuality {
 }
 
 impl VideoQuality {
-    pub fn label(&self) -> &'static str {
+    pub fn from_height(h: u64) -> Self {
+        match h {
+            2160 => VideoQuality::Q2160p,
+            1440 => VideoQuality::Q1440p,
+            1080 => VideoQuality::Q1080p,
+            720 => VideoQuality::Q720p,
+            480 => VideoQuality::Q480p,
+            360 => VideoQuality::Q360p,
+            240 => VideoQuality::Q240p,
+            144 => VideoQuality::Q144p,
+            other => VideoQuality::CustomHeight(other),
+        }
+    }
+
+    pub fn height(&self) -> Option<u64> {
         match self {
-            VideoQuality::Best => "Best Available",
-            VideoQuality::Q2160p => "4K (2160p)",
-            VideoQuality::Q1440p => "2K (1440p)",
-            VideoQuality::Q1080p => "1080p Full HD",
-            VideoQuality::Q720p => "720p HD",
-            VideoQuality::Q480p => "480p SD",
-            VideoQuality::AudioMp3 => "Audio Only (MP3)",
-            VideoQuality::AudioM4a => "Audio Only (M4A)",
+            VideoQuality::Q2160p => Some(2160),
+            VideoQuality::Q1440p => Some(1440),
+            VideoQuality::Q1080p => Some(1080),
+            VideoQuality::Q720p => Some(720),
+            VideoQuality::Q480p => Some(480),
+            VideoQuality::Q360p => Some(360),
+            VideoQuality::Q240p => Some(240),
+            VideoQuality::Q144p => Some(144),
+            VideoQuality::CustomHeight(h) => Some(*h),
+            VideoQuality::Best | VideoQuality::AudioMp3 | VideoQuality::AudioM4a => None,
+        }
+    }
+
+    pub fn label(&self) -> String {
+        match self {
+            VideoQuality::Best => "Best".to_string(),
+            VideoQuality::Q2160p => "2160p (4K)".to_string(),
+            VideoQuality::Q1440p => "1440p (2K)".to_string(),
+            VideoQuality::Q1080p => "1080p".to_string(),
+            VideoQuality::Q720p => "720p".to_string(),
+            VideoQuality::Q480p => "480p".to_string(),
+            VideoQuality::Q360p => "360p".to_string(),
+            VideoQuality::Q240p => "240p".to_string(),
+            VideoQuality::Q144p => "144p".to_string(),
+            VideoQuality::CustomHeight(h) => format!("{}p", h),
+            VideoQuality::AudioMp3 => "🎵 MP3".to_string(),
+            VideoQuality::AudioM4a => "🎵 M4A".to_string(),
+        }
+    }
+
+    /// Suffix appended to the end of the output filename (e.g., `_1080p`, `_240p`, `_best`).
+    pub fn filename_suffix(&self) -> String {
+        match self {
+            VideoQuality::Best => "_best".to_string(),
+            VideoQuality::Q2160p => "_2160p".to_string(),
+            VideoQuality::Q1440p => "_1440p".to_string(),
+            VideoQuality::Q1080p => "_1080p".to_string(),
+            VideoQuality::Q720p => "_720p".to_string(),
+            VideoQuality::Q480p => "_480p".to_string(),
+            VideoQuality::Q360p => "_360p".to_string(),
+            VideoQuality::Q240p => "_240p".to_string(),
+            VideoQuality::Q144p => "_144p".to_string(),
+            VideoQuality::CustomHeight(h) => format!("_{}p", h),
+            VideoQuality::AudioMp3 => "_audio".to_string(),
+            VideoQuality::AudioM4a => "_audio".to_string(),
         }
     }
 
@@ -66,34 +121,20 @@ impl VideoQuality {
         matches!(self, VideoQuality::AudioMp3 | VideoQuality::AudioM4a)
     }
 
-    pub fn ytdlp_format_selector(&self) -> Option<&'static str> {
-        match self {
-            VideoQuality::Best => None,
-            VideoQuality::Q2160p => {
-                Some("bestvideo[height<=2160]+bestaudio/best[height<=2160]/best")
-            }
-            VideoQuality::Q1440p => {
-                Some("bestvideo[height<=1440]+bestaudio/best[height<=1440]/best")
-            }
-            VideoQuality::Q1080p => {
-                Some("bestvideo[height<=1080]+bestaudio/best[height<=1080]/best")
-            }
-            VideoQuality::Q720p => Some("bestvideo[height<=720]+bestaudio/best[height<=720]/best"),
-            VideoQuality::Q480p => Some("bestvideo[height<=480]+bestaudio/best[height<=480]/best"),
-            VideoQuality::AudioMp3 | VideoQuality::AudioM4a => Some("bestaudio/best"),
+    pub fn ytdlp_format_selector(&self) -> Option<String> {
+        if self.is_audio_only() {
+            return Some("bestaudio/best".to_string());
         }
+        self.height().map(|h| {
+            format!(
+                "bestvideo[height<={}]+bestaudio/best[height<={}]/best",
+                h, h
+            )
+        })
     }
 
-    pub fn nm3u8dl_select_video(&self) -> Option<&'static str> {
-        match self {
-            VideoQuality::Best => None,
-            VideoQuality::Q2160p => Some("res=\"2160|3840x\":for=best"),
-            VideoQuality::Q1440p => Some("res=\"1440|2560x\":for=best"),
-            VideoQuality::Q1080p => Some("res=\"1080|1920x\":for=best"),
-            VideoQuality::Q720p => Some("res=\"720|1280x\":for=best"),
-            VideoQuality::Q480p => Some("res=\"480|854x\":for=best"),
-            VideoQuality::AudioMp3 | VideoQuality::AudioM4a => None,
-        }
+    pub fn nm3u8dl_select_video(&self) -> Option<String> {
+        self.height().map(|h| format!("res=\"{}\":for=best", h))
     }
 }
 
@@ -182,6 +223,21 @@ pub struct DownloadConfig {
     pub download_subtitles: bool,
     #[serde(default)]
     pub sponsorblock_remove: bool,
+}
+
+impl DownloadConfig {
+    /// Returns the final output filename stem with the selected quality suffix appended
+    /// (e.g., `"My_Video_1080p"` or `"1_240p"`).
+    pub fn effective_save_name(&self) -> String {
+        let base = self.save_name.trim();
+        let stem = if base.is_empty() { "video" } else { base };
+        let suffix = self.quality.filename_suffix();
+        if stem.ends_with(&suffix) {
+            stem.to_string()
+        } else {
+            format!("{}{}", stem, suffix)
+        }
+    }
 }
 
 impl Default for DownloadConfig {

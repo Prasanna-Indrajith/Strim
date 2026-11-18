@@ -144,14 +144,14 @@ impl M3u8FrontendApp {
                                 self.draft.use_auto_title = false;
                             }
                             self.status_banner = Some((
-                                format!("Output Name auto-filled: '{}'", self.draft.save_name),
+                                format!("✔ Auto-filled: '{}'", self.draft.save_name),
                                 false,
                             ));
                             self.fetched_info = Some(info);
                         }
                         Err(err) => {
                             self.status_banner =
-                                Some((format!("Fetch Info failed: {}", err), true));
+                                Some((format!("✖ Fetch Info failed: {}", err), true));
                         }
                     }
                 }
@@ -162,10 +162,7 @@ impl M3u8FrontendApp {
     fn trigger_fetch_info(&mut self) {
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
-            self.status_banner = Some((
-                "Please enter a video URL first before fetching info.".to_string(),
-                true,
-            ));
+            self.status_banner = Some(("Please enter a video URL first.".to_string(), true));
             return;
         }
 
@@ -189,10 +186,7 @@ impl M3u8FrontendApp {
     fn enqueue_current_draft(&mut self) {
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
-            self.status_banner = Some((
-                "Please enter a valid video page or M3U8/MPD stream URL.".to_string(),
-                true,
-            ));
+            self.status_banner = Some(("Please enter a valid video or M3U8 URL.".to_string(), true));
             return;
         }
 
@@ -216,12 +210,12 @@ impl M3u8FrontendApp {
             .trim()
             .to_string();
 
-        let final_name = if clean_name.is_empty() {
+        let base_name = if clean_name.is_empty() {
             format!("video_{}", self.tasks.len() + 1)
         } else {
             clean_name
         };
-        self.draft.save_name = final_name.clone();
+        self.draft.save_name = base_name.clone();
 
         let mut task_config = self.draft.clone();
         task_config.url = task_config.url.trim().to_string();
@@ -239,7 +233,7 @@ impl M3u8FrontendApp {
         });
 
         if self.settings.auto_increment_name {
-            self.draft.save_name = increment_save_name(&final_name, &mut self.next_auto_index);
+            self.draft.save_name = increment_save_name(&base_name, &mut self.next_auto_index);
         }
 
         self.draft.url.clear();
@@ -270,9 +264,54 @@ impl M3u8FrontendApp {
         }
     }
 
+    /// Builds the list of selectable quality options, dynamically merging any extra resolutions
+    /// (such as `240p`, `144p`, `540p`, etc.) discovered by `Fetch Info`.
+    fn available_quality_options(&self) -> Vec<VideoQuality> {
+        let mut list = vec![
+            VideoQuality::Best,
+            VideoQuality::Q2160p,
+            VideoQuality::Q1440p,
+            VideoQuality::Q1080p,
+            VideoQuality::Q720p,
+            VideoQuality::Q480p,
+            VideoQuality::Q360p,
+            VideoQuality::Q240p,
+            VideoQuality::Q144p,
+        ];
+
+        if let Some(info) = &self.fetched_info {
+            for &h in &info.resolutions {
+                let q = VideoQuality::from_height(h);
+                if !list.contains(&q) {
+                    list.push(q);
+                }
+            }
+        }
+
+        // Also ensure currently selected custom height is present
+        if let VideoQuality::CustomHeight(_) = self.draft.quality {
+            if !list.contains(&self.draft.quality) {
+                list.push(self.draft.quality);
+            }
+        }
+
+        // Sort resolution options descending while keeping Best first and Audio last
+        let mut heights: Vec<VideoQuality> = list
+            .into_iter()
+            .filter(|q| q.height().is_some())
+            .collect();
+        heights.sort_by(|a, b| b.height().cmp(&a.height()));
+
+        let mut final_list = vec![VideoQuality::Best];
+        final_list.extend(heights);
+        final_list.push(VideoQuality::AudioMp3);
+        final_list.push(VideoQuality::AudioM4a);
+        final_list
+    }
+
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
-            ui.heading("🎬 Video Downloader");
+            ui.heading("🎬");
             ui.separator();
 
             // Clean Engine Switcher in Top Bar
@@ -292,11 +331,16 @@ impl M3u8FrontendApp {
             let active_bin = self.settings.active_binary_for(self.draft.engine);
             let bin_ok = is_binary_available(&active_bin);
             if bin_ok {
-                ui.colored_label(egui::Color32::from_rgb(80, 210, 125), "● Ready")
-                    .on_hover_text(format!("Resolved binary: {}", active_bin.to_string_lossy()));
+                ui.colored_label(egui::Color32::from_rgb(80, 210, 125), "●")
+                    .on_hover_text(format!("Ready: {}", active_bin.to_string_lossy()));
             } else {
-                ui.colored_label(egui::Color32::from_rgb(245, 95, 95), "✖ Binary Missing");
-                if ui.small_button("Locate...").clicked() {
+                ui.colored_label(egui::Color32::from_rgb(245, 95, 95), "✖")
+                    .on_hover_text("Binary not found");
+                if ui
+                    .small_button("📂")
+                    .on_hover_text("Locate executable")
+                    .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_title(&format!(
                             "Select {} Executable",
@@ -314,9 +358,9 @@ impl M3u8FrontendApp {
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // UI Scale / Zoom Controls
+                // Icon-driven UI Scale / Zoom Controls
                 if ui
-                    .button(egui::RichText::new(" + ").strong())
+                    .button(egui::RichText::new("➕").strong())
                     .on_hover_text("Zoom In (Ctrl + +)")
                     .clicked()
                 {
@@ -325,34 +369,34 @@ impl M3u8FrontendApp {
 
                 let pct = (self.settings.ui_scale * 100.0).round() as i32;
                 if ui
-                    .button(egui::RichText::new(format!("{}%", pct)).monospace())
-                    .on_hover_text("Click to reset to 115% default")
+                    .button(egui::RichText::new(format!("🔍 {}%", pct)).monospace())
+                    .on_hover_text("Click to reset UI scale to 115%")
                     .clicked()
                 {
                     self.set_ui_scale(ctx, 1.15);
                 }
 
                 if ui
-                    .button(egui::RichText::new(" − ").strong())
+                    .button(egui::RichText::new("➖").strong())
                     .on_hover_text("Zoom Out (Ctrl + -)")
                     .clicked()
                 {
                     self.set_ui_scale(ctx, self.settings.ui_scale - 0.10);
                 }
-                ui.label("Scale:");
 
                 ui.separator();
 
                 let mut max_c = self.settings.max_concurrent;
                 if ui
                     .add(egui::DragValue::new(&mut max_c).range(1..=8))
+                    .on_hover_text("Max concurrent downloads")
                     .changed()
                 {
                     self.settings.max_concurrent = max_c;
                     let _ = self.cmd_tx.send(ManagerCommand::SetMaxConcurrent(max_c));
                     let _ = self.settings.save();
                 }
-                ui.label("Concurrent:");
+                ui.label("⚡").on_hover_text("Max concurrent downloads");
             });
         });
     }
@@ -362,30 +406,31 @@ impl M3u8FrontendApp {
             .inner_margin(egui::Margin::same(12.0))
             .show(ui, |ui| {
                 let avail_w = ui.available_width();
-                let label_w = 105.0;
-                let fetch_btn_w = 110.0;
-                let add_btn_w = 140.0;
+                let icon_col_w = 28.0;
+                let fetch_btn_w = 42.0;
+                let add_btn_w = 115.0;
 
-                // Row 1: Video / Stream URL + Fetch Info + Add to Queue
+                // Row 1: 🔗 Video / Stream URL + 🔍 Fetch Info + ⬇ Download
                 ui.horizontal(|ui| {
                     ui.add_sized(
-                        [label_w, 24.0],
-                        egui::Label::new(egui::RichText::new("Video URL:").strong()),
-                    );
+                        [icon_col_w, 24.0],
+                        egui::Label::new(egui::RichText::new("🔗").size(16.0)),
+                    )
+                    .on_hover_text("Video webpage URL or M3U8/MPD manifest link");
 
                     let hint = match self.draft.engine {
                         DownloaderEngine::YtDlp => {
-                            "Paste webpage URL (YouTube, Pornhub, etc.) or .m3u8 URL"
+                            "Paste video URL (YouTube, Pornhub, etc.) or .m3u8 link..."
                         }
                         DownloaderEngine::Nm3u8dlRe => {
-                            "Paste .m3u8 / .mpd URL (or full cURL command)"
+                            "Paste .m3u8 / .mpd URL (or full cURL command)..."
                         }
                     };
 
                     let url_w =
-                        (avail_w - label_w - fetch_btn_w - add_btn_w - 30.0).max(140.0);
+                        (avail_w - icon_col_w - fetch_btn_w - add_btn_w - 28.0).max(140.0);
                     let url_res = ui.add_sized(
-                        [url_w, 26.0],
+                        [url_w, 27.0],
                         egui::TextEdit::singleline(&mut self.draft.url).hint_text(hint),
                     );
                     if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -393,14 +438,15 @@ impl M3u8FrontendApp {
                     }
 
                     ui.add_enabled_ui(!self.is_fetching_info, |ui| {
-                        let fetch_label = if self.is_fetching_info {
-                            "⏳ Fetching..."
-                        } else {
-                            "🔍 Fetch Info"
-                        };
+                        let fetch_icon = if self.is_fetching_info { "⏳" } else { "🔍" };
                         if ui
-                            .add_sized([fetch_btn_w, 27.0], egui::Button::new(fetch_label))
-                            .on_hover_text("Auto-fill Output Name & inspect available resolutions")
+                            .add_sized(
+                                [fetch_btn_w, 27.0],
+                                egui::Button::new(egui::RichText::new(fetch_icon).size(15.0)),
+                            )
+                            .on_hover_text(
+                                "Fetch Info: Auto-fill video title & detect available resolutions",
+                            )
                             .clicked()
                         {
                             self.trigger_fetch_info();
@@ -414,7 +460,11 @@ impl M3u8FrontendApp {
                     )
                     .fill(egui::Color32::from_rgb(45, 130, 220));
 
-                    if ui.add_sized([add_btn_w, 27.0], add_btn).clicked() {
+                    if ui
+                        .add_sized([add_btn_w, 27.0], add_btn)
+                        .on_hover_text("Add to download queue (Enter)")
+                        .clicked()
+                    {
                         self.enqueue_current_draft();
                     }
                 });
@@ -442,19 +492,23 @@ impl M3u8FrontendApp {
                                 if !info.resolutions.is_empty() {
                                     ui.separator();
                                     for &res_h in &info.resolutions {
-                                        if ui.small_button(format!("{}p", res_h)).clicked() {
-                                            self.draft.quality = match res_h {
-                                                h if h >= 2160 => VideoQuality::Q2160p,
-                                                h if h >= 1440 => VideoQuality::Q1440p,
-                                                h if h >= 1080 => VideoQuality::Q1080p,
-                                                h if h >= 720 => VideoQuality::Q720p,
-                                                _ => VideoQuality::Q480p,
-                                            };
+                                        let target_q = VideoQuality::from_height(res_h);
+                                        let is_sel = self.draft.quality == target_q;
+                                        if ui
+                                            .selectable_label(is_sel, format!("{}p", res_h))
+                                            .on_hover_text("Click to select this resolution")
+                                            .clicked()
+                                        {
+                                            self.draft.quality = target_q;
                                         }
                                     }
                                 }
 
-                                if ui.small_button("✖").clicked() {
+                                if ui
+                                    .small_button("✖")
+                                    .on_hover_text("Dismiss info card")
+                                    .clicked()
+                                {
                                     self.fetched_info = None;
                                 }
                             });
@@ -463,18 +517,20 @@ impl M3u8FrontendApp {
 
                 ui.add_space(4.0);
 
-                // Row 2: Output File Name + Quality Selector + Format + Auto +1
+                // Row 2: 🏷 Output File Name + Live Suffix Preview + 🔢 Auto +1 + 🎞 Quality + 📦 Format
+                let quality_options = self.available_quality_options();
                 ui.horizontal_wrapped(|ui| {
                     ui.add_sized(
-                        [label_w, 24.0],
-                        egui::Label::new(egui::RichText::new("Output Name:").strong()),
-                    );
+                        [icon_col_w, 24.0],
+                        egui::Label::new(egui::RichText::new("🏷").size(16.0)),
+                    )
+                    .on_hover_text("Output filename (quality suffix is appended automatically)");
 
-                    let name_w = ((avail_w - label_w) * 0.34).clamp(140.0, 320.0);
+                    let name_w = ((avail_w - icon_col_w) * 0.34).clamp(140.0, 320.0);
                     let name_res = ui.add_sized(
                         [name_w, 26.0],
                         egui::TextEdit::singleline(&mut self.draft.save_name)
-                            .hint_text("Output filename (auto-filled on Fetch Info)"),
+                            .hint_text("Output name (auto-filled by 🔍)"),
                     );
                     if name_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         self.enqueue_current_draft();
@@ -490,16 +546,21 @@ impl M3u8FrontendApp {
                             MuxFormat::None => "",
                         },
                     };
-                    if !ext.is_empty() {
-                        ui.label(
-                            egui::RichText::new(ext)
-                                .monospace()
-                                .color(egui::Color32::from_rgb(130, 200, 255)),
-                        );
-                    }
+                    let suffix_preview = format!("{}{}", self.draft.quality.filename_suffix(), ext);
+                    ui.label(
+                        egui::RichText::new(suffix_preview)
+                            .monospace()
+                            .color(egui::Color32::from_rgb(130, 200, 255)),
+                    )
+                    .on_hover_text(format!(
+                        "Final file will be saved as: {}{}",
+                        self.draft.effective_save_name(),
+                        ext
+                    ));
 
                     if ui
-                        .checkbox(&mut self.settings.auto_increment_name, "Auto +1")
+                        .checkbox(&mut self.settings.auto_increment_name, "🔢 +1")
+                        .on_hover_text("Auto-increment filename number after each download")
                         .changed()
                     {
                         let _ = self.settings.save();
@@ -507,26 +568,17 @@ impl M3u8FrontendApp {
 
                     ui.separator();
 
-                    ui.label("Quality:");
+                    ui.label("🎞").on_hover_text("Video resolution or Audio extraction");
                     egui::ComboBox::from_id_salt("quality_combo")
                         .selected_text(self.draft.quality.label())
                         .show_ui(ui, |ui| {
-                            for q in [
-                                VideoQuality::Best,
-                                VideoQuality::Q2160p,
-                                VideoQuality::Q1440p,
-                                VideoQuality::Q1080p,
-                                VideoQuality::Q720p,
-                                VideoQuality::Q480p,
-                                VideoQuality::AudioMp3,
-                                VideoQuality::AudioM4a,
-                            ] {
+                            for q in quality_options {
                                 ui.selectable_value(&mut self.draft.quality, q, q.label());
                             }
                         });
 
                     if !self.draft.quality.is_audio_only() {
-                        ui.label("Format:");
+                        ui.label("📦").on_hover_text("Output container format");
                         egui::ComboBox::from_id_salt("mux_format_combo")
                             .selected_text(match self.draft.mux_format {
                                 MuxFormat::Mp4 => "MP4",
@@ -556,15 +608,16 @@ impl M3u8FrontendApp {
 
                 ui.add_space(2.0);
 
-                // Row 3: Output Folder + Quick Toggles (Threads, Subtitles, SponsorBlock)
+                // Row 3: 📁 Save Folder + 🧵 Threads + 💬 Subtitles + ⏭ SponsorBlock
                 ui.horizontal_wrapped(|ui| {
                     ui.add_sized(
-                        [label_w, 24.0],
-                        egui::Label::new(egui::RichText::new("Save Folder:").strong()),
-                    );
+                        [icon_col_w, 24.0],
+                        egui::Label::new(egui::RichText::new("📁").size(16.0)),
+                    )
+                    .on_hover_text("Output download directory");
 
                     let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
-                    let dir_w = ((avail_w - label_w) * 0.38).clamp(160.0, 360.0);
+                    let dir_w = ((avail_w - icon_col_w) * 0.40).clamp(160.0, 380.0);
                     if ui
                         .add_sized([dir_w, 26.0], egui::TextEdit::singleline(&mut dir_str))
                         .changed()
@@ -573,7 +626,11 @@ impl M3u8FrontendApp {
                         self.settings.default_save_dir = self.draft.save_dir.clone();
                         let _ = self.settings.save();
                     }
-                    if ui.button("📁 Browse").clicked() {
+                    if ui
+                        .button("📂")
+                        .on_hover_text("Browse output folder")
+                        .clicked()
+                    {
                         if let Some(folder) = rfd::FileDialog::new()
                             .set_title("Select Output Download Directory")
                             .pick_folder()
@@ -585,12 +642,17 @@ impl M3u8FrontendApp {
                     }
 
                     ui.separator();
-                    ui.label("Threads:");
-                    ui.add(egui::DragValue::new(&mut self.draft.thread_count).range(1..=32));
+                    ui.label("🧵").on_hover_text("Concurrent download threads / fragments (-N)");
+                    ui.add(
+                        egui::DragValue::new(&mut self.draft.thread_count).range(1..=32),
+                    )
+                    .on_hover_text("Concurrent download threads / fragments");
 
-                    ui.checkbox(&mut self.draft.download_subtitles, "💬 Subtitles");
+                    ui.checkbox(&mut self.draft.download_subtitles, "💬")
+                        .on_hover_text("Download & embed subtitles");
                     if self.draft.engine == DownloaderEngine::YtDlp {
-                        ui.checkbox(&mut self.draft.sponsorblock_remove, "⏭ SponsorBlock");
+                        ui.checkbox(&mut self.draft.sponsorblock_remove, "⏭")
+                            .on_hover_text("SponsorBlock: Remove sponsor/intro/outro segments");
                     }
                 });
 
@@ -599,22 +661,22 @@ impl M3u8FrontendApp {
                 // Row 4: Single Clean Collapsible Advanced Section (closed by default)
                 let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
                 egui::CollapsingHeader::new(format!(
-                    "⚙ Advanced Options (HTTP Headers [{}], Cookies, Time Range, CLI Preview)",
+                    "⚙ Advanced  (🌐 {}  •  🍪  •  ✂  •  💻)",
                     active_headers
                 ))
                 .default_open(false)
                 .show(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Clip Range:");
+                        ui.label("✂").on_hover_text("Clip time range (start-end)");
                         ui.add(
                             egui::TextEdit::singleline(&mut self.draft.custom_range)
-                                .hint_text("e.g. 05:00-20:00")
-                                .desired_width(110.0),
+                                .hint_text("05:00-20:00")
+                                .desired_width(105.0),
                         );
 
                         if self.draft.engine == DownloaderEngine::YtDlp {
                             ui.separator();
-                            ui.label("Browser Cookies:");
+                            ui.label("🍪").on_hover_text("Load cookies from browser");
                             egui::ComboBox::from_id_salt("cookies_browser_combo")
                                 .selected_text(if self.draft.cookies_from_browser.is_empty() {
                                     "None"
@@ -643,15 +705,27 @@ impl M3u8FrontendApp {
                         }
 
                         ui.separator();
-                        if ui.small_button("➕ Add Header").clicked() {
+                        if ui
+                            .small_button("➕🌐")
+                            .on_hover_text("Add HTTP header row")
+                            .clicked()
+                        {
                             self.draft.headers.push(HeaderEntry::new("", "", true));
                         }
-                        if ui.small_button("Enable All Headers").clicked() {
+                        if ui
+                            .small_button("☑")
+                            .on_hover_text("Enable all headers")
+                            .clicked()
+                        {
                             for h in &mut self.draft.headers {
                                 h.enabled = true;
                             }
                         }
-                        if ui.small_button("Disable All Headers").clicked() {
+                        if ui
+                            .small_button("☐")
+                            .on_hover_text("Disable all headers")
+                            .clicked()
+                        {
                             for h in &mut self.draft.headers {
                                 h.enabled = false;
                             }
@@ -659,10 +733,14 @@ impl M3u8FrontendApp {
 
                         let bin = self.settings.active_binary_for(self.draft.engine);
                         let preview = format_shell_preview(&bin, &self.draft);
-                        if ui.small_button("📋 Copy CLI Command").clicked() {
+                        if ui
+                            .small_button("📋💻")
+                            .on_hover_text("Copy generated CLI command to clipboard")
+                            .clicked()
+                        {
                             ui.output_mut(|o| o.copied_text = preview);
                             self.status_banner =
-                                Some(("CLI command copied to clipboard.".to_string(), false));
+                                Some(("✔ CLI command copied.".to_string(), false));
                         }
                     });
 
@@ -692,7 +770,11 @@ impl M3u8FrontendApp {
                                         egui::TextEdit::singleline(&mut header.value)
                                             .hint_text("Value"),
                                     );
-                                    if ui.small_button("✖").clicked() {
+                                    if ui
+                                        .small_button("✖")
+                                        .on_hover_text("Remove header")
+                                        .clicked()
+                                    {
                                         remove_idx = Some(idx);
                                     }
                                 });
@@ -717,7 +799,7 @@ impl M3u8FrontendApp {
 
             ui.strong(
                 egui::RichText::new(format!(
-                    "📥 Downloads ({} active • {} completed)",
+                    "📥 Queue  (⚡ {}  •  ✔ {})",
                     active_count, completed_count
                 ))
                 .size(15.0),
@@ -725,7 +807,11 @@ impl M3u8FrontendApp {
 
             if completed_count > 0 {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("🧹 Clear Completed").clicked() {
+                    if ui
+                        .small_button("🧹")
+                        .on_hover_text("Clear completed downloads")
+                        .clicked()
+                    {
                         self.tasks
                             .retain(|t| !matches!(t.status, TaskStatus::Completed));
                     }
@@ -738,7 +824,7 @@ impl M3u8FrontendApp {
         if self.tasks.is_empty() {
             ui.vertical_centered(|ui| {
                 ui.add_space(24.0);
-                ui.weak("No downloads yet. Paste a URL above and click 'Download'.");
+                ui.weak("No downloads yet. Paste a URL above and click '⬇ Download'.");
                 ui.add_space(24.0);
             });
             return;
@@ -769,7 +855,7 @@ impl M3u8FrontendApp {
                 TaskStatus::Starting => (
                     egui::Color32::from_rgb(100, 180, 255),
                     "🚀",
-                    "Starting...".to_string(),
+                    "Starting".to_string(),
                 ),
                 TaskStatus::Downloading => (
                     egui::Color32::from_rgb(70, 190, 255),
@@ -784,12 +870,12 @@ impl M3u8FrontendApp {
                 TaskStatus::Completed => (
                     egui::Color32::from_rgb(80, 215, 125),
                     "✔",
-                    "Completed".to_string(),
+                    "Done".to_string(),
                 ),
                 TaskStatus::Failed(err) => (
                     egui::Color32::from_rgb(245, 95, 95),
                     "✖",
-                    format!("Failed ({})", err),
+                    err.clone(),
                 ),
                 TaskStatus::Cancelled => (
                     egui::Color32::from_rgb(215, 140, 80),
@@ -804,18 +890,17 @@ impl M3u8FrontendApp {
                 ui.visuals().widgets.noninteractive.bg_stroke.color
             };
 
+            let final_filename = format!("{}{}", task.config.effective_save_name(), ext);
+
             egui::Frame::group(ui.style())
                 .stroke(egui::Stroke::new(1.2_f32, border_color))
                 .inner_margin(egui::Margin::symmetric(12.0, 9.0))
                 .show(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            egui::RichText::new(format!(
-                                "📄 {}{}",
-                                task.config.save_name, ext
-                            ))
-                            .strong()
-                            .size(14.5),
+                            egui::RichText::new(format!("📄 {}", final_filename))
+                                .strong()
+                                .size(14.5),
                         );
 
                         ui.label(
@@ -840,33 +925,44 @@ impl M3u8FrontendApp {
                             egui::RichText::new(format!("⚡ {}", task.speed))
                                 .monospace()
                                 .strong(),
-                        );
+                        )
+                        .on_hover_text("Download speed");
                         ui.separator();
                         ui.label(
                             egui::RichText::new(format!("📦 {}", task.segment_info)).monospace(),
-                        );
+                        )
+                        .on_hover_text("Segments / fragments completed");
                         ui.separator();
-                        ui.label(egui::RichText::new(format!("⏱ {}", task.eta)).monospace());
+                        ui.label(egui::RichText::new(format!("⏱ {}", task.eta)).monospace())
+                            .on_hover_text("Estimated time remaining");
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if task.status.is_terminal() {
-                                if ui.small_button("🗑 Remove").clicked() {
+                                if ui
+                                    .small_button("🗑")
+                                    .on_hover_text("Remove from list")
+                                    .clicked()
+                                {
                                     remove_id = Some(task.id);
                                 }
-                                if ui.small_button("🔄 Retry").clicked() {
+                                if ui
+                                    .small_button("🔄")
+                                    .on_hover_text("Retry download")
+                                    .clicked()
+                                {
                                     retry_id = Some(task.id);
                                 }
-                            } else if ui.small_button("⏹ Cancel").clicked() {
+                            } else if ui
+                                .small_button("⏹")
+                                .on_hover_text("Cancel download")
+                                .clicked()
+                            {
                                 cancel_id = Some(task.id);
                             }
 
-                            let raw_btn_label = if task.show_raw_logs {
-                                "📜 Hide Raw Logs"
-                            } else {
-                                "📜 Show Raw Logs"
-                            };
                             if ui
-                                .selectable_label(task.show_raw_logs, raw_btn_label)
+                                .selectable_label(task.show_raw_logs, "📜")
+                                .on_hover_text("Toggle raw console logs")
                                 .clicked()
                             {
                                 task.show_raw_logs = !task.show_raw_logs;
@@ -888,7 +984,7 @@ impl M3u8FrontendApp {
                     if let Some(last_line) = task.logs.last() {
                         ui.add_space(3.0);
                         ui.horizontal(|ui| {
-                            ui.weak("Latest:");
+                            ui.weak("▸");
                             ui.label(
                                 egui::RichText::new(last_line)
                                     .monospace()
@@ -902,11 +998,15 @@ impl M3u8FrontendApp {
                         ui.add_space(5.0);
                         ui.separator();
                         ui.horizontal(|ui| {
-                            ui.weak(format!("Raw Console Output ({} lines)", task.logs.len()));
+                            ui.weak(format!("📜 {} lines", task.logs.len()));
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui.small_button("📋 Copy Raw Logs").clicked() {
+                                    if ui
+                                        .small_button("📋")
+                                        .on_hover_text("Copy raw logs to clipboard")
+                                        .clicked()
+                                    {
                                         ui.output_mut(|o| o.copied_text = task.logs.join("\n"));
                                     }
                                 },

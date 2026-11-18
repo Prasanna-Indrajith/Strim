@@ -34,7 +34,7 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
     // 4. Quality / Resolution / Audio extraction (-f / -x)
     if let Some(fmt_sel) = config.quality.ytdlp_format_selector() {
         args.push("-f".to_string());
-        args.push(fmt_sel.to_string());
+        args.push(fmt_sel);
     }
     match config.quality {
         VideoQuality::AudioMp3 => {
@@ -88,11 +88,8 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
     }
 
     args.push("-o".to_string());
-    if config.use_auto_title || config.save_name.trim().is_empty() {
-        args.push("%(title)s.%(ext)s".to_string());
-    } else {
-        args.push(format!("{}.%(ext)s", config.save_name.trim()));
-    }
+    let out_stem = config.effective_save_name();
+    args.push(format!("{}.%(ext)s", out_stem));
 
     // 9. Merge container format (--merge-output-format mp4/mkv) for video downloads
     if !config.quality.is_audio_only() {
@@ -140,11 +137,10 @@ fn build_nm3u8dl_args(config: &DownloadConfig) -> Vec<String> {
         }
     }
 
-    // 4. Save name & directories
-    if !config.save_name.trim().is_empty() {
-        args.push("--save-name".to_string());
-        args.push(config.save_name.trim().to_string());
-    }
+    // 4. Save name & directories (with quality suffix appended)
+    let out_stem = config.effective_save_name();
+    args.push("--save-name".to_string());
+    args.push(out_stem);
 
     if !config.save_dir.as_os_str().is_empty() {
         args.push("--save-dir".to_string());
@@ -159,7 +155,7 @@ fn build_nm3u8dl_args(config: &DownloadConfig) -> Vec<String> {
         args.push("best".to_string());
     } else if let Some(sv) = config.quality.nm3u8dl_select_video() {
         args.push("-sv".to_string());
-        args.push(sv.to_string());
+        args.push(sv);
         args.push("-sa".to_string());
         args.push("best".to_string());
     } else if config.auto_select {
@@ -272,11 +268,7 @@ fn format_ytdlp_preview(binary_path: &Path, config: &DownloadConfig) -> String {
         lines.push(format!("  -P '{}'", config.save_dir.to_string_lossy()));
     }
 
-    if config.use_auto_title || config.save_name.trim().is_empty() {
-        lines.push("  -o '%(title)s.%(ext)s'".to_string());
-    } else {
-        lines.push(format!("  -o '{}.%(ext)s'", config.save_name.trim()));
-    }
+    lines.push(format!("  -o '{}.%(ext)s'", config.effective_save_name()));
 
     if !config.quality.is_audio_only() {
         if let Some(ext) = config.mux_format.as_ytdlp_ext() {
@@ -305,9 +297,7 @@ fn format_nm3u8dl_preview(binary_path: &Path, config: &DownloadConfig) -> String
         }
     }
 
-    if !config.save_name.trim().is_empty() {
-        lines.push(format!("  --save-name '{}'", config.save_name.trim()));
-    }
+    lines.push(format!("  --save-name '{}'", config.effective_save_name()));
 
     if !config.save_dir.as_os_str().is_empty() {
         lines.push(format!(
@@ -533,7 +523,7 @@ mod tests {
         assert!(args.contains(&"bestvideo[height<=1080]+bestaudio/best[height<=1080]/best".to_string()));
         assert!(args.contains(&"--write-subs".to_string()));
         assert!(args.contains(&"--sponsorblock-remove".to_string()));
-        assert!(args.contains(&"my_video.%(ext)s".to_string()));
+        assert!(args.contains(&"my_video_1080p.%(ext)s".to_string()));
         assert_eq!(
             args.last().map(String::as_str),
             Some("https://www.pornhub.com/view_video.php?viewkey=69987610a3425")

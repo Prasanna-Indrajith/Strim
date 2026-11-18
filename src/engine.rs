@@ -522,7 +522,7 @@ pub fn parse_ytdlp_info_json(json_str: &str) -> Result<FetchedMediaInfo, String>
     if let Some(formats) = v.get("formats").and_then(|f| f.as_array()) {
         for fmt in formats {
             if let Some(h) = fmt.get("height").and_then(|h| h.as_u64()) {
-                if h >= 144 && !resolutions.contains(&h) {
+                if h >= 64 && !resolutions.contains(&h) {
                     resolutions.push(h);
                 }
             }
