@@ -395,18 +395,6 @@ pub enum TaskStatus {
 }
 
 impl TaskStatus {
-    pub fn label(&self) -> &str {
-        match self {
-            TaskStatus::Queued => "Queued",
-            TaskStatus::Starting => "Starting",
-            TaskStatus::Downloading => "Downloading",
-            TaskStatus::Merging => "Merging / Muxing",
-            TaskStatus::Completed => "Completed",
-            TaskStatus::Failed(_) => "Failed",
-            TaskStatus::Cancelled => "Cancelled",
-        }
-    }
-
     pub fn is_active(&self) -> bool {
         matches!(
             self,
@@ -432,6 +420,7 @@ pub struct DownloadTask {
     pub speed: String,
     pub eta: String,
     pub logs: Vec<String>,
+    pub show_raw_logs: bool,
 }
 
 impl DownloadTask {
@@ -445,6 +434,7 @@ impl DownloadTask {
             speed: String::from("-"),
             eta: String::from("-"),
             logs: Vec::new(),
+            show_raw_logs: false,
         }
     }
 }
