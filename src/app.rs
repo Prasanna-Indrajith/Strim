@@ -9,14 +9,14 @@ use eframe::egui;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-// Exact Dark Slate Color Palette from Reference Design
+// Dark Slate Color Palette
 const BG_ROOT: egui::Color32 = egui::Color32::from_rgb(13, 15, 20);
 const BG_CARD: egui::Color32 = egui::Color32::from_rgb(20, 23, 30);
 const BG_INPUT: egui::Color32 = egui::Color32::from_rgb(14, 16, 22);
 const BG_BTN_SECONDARY: egui::Color32 = egui::Color32::from_rgb(35, 39, 51);
 const BG_BTN_HOVER: egui::Color32 = egui::Color32::from_rgb(48, 53, 68);
-const BORDER_SUBTLE: egui::Color32 = egui::Color32::from_rgb(38, 43, 56);
-const BORDER_INPUT: egui::Color32 = egui::Color32::from_rgb(44, 49, 64);
+const BORDER_SUBTLE: egui::Color32 = egui::Color32::from_rgb(42, 47, 62);
+const BORDER_INPUT: egui::Color32 = egui::Color32::from_rgb(48, 54, 70);
 
 const ACCENT_BLUE: egui::Color32 = egui::Color32::from_rgb(59, 130, 246);
 const BADGE_BLUE_BG: egui::Color32 = egui::Color32::from_rgb(24, 43, 73);
@@ -82,6 +82,8 @@ impl M3u8FrontendApp {
         style.spacing.window_margin = egui::Margin::same(16.0);
         style.spacing.interact_size = egui::vec2(38.0, 30.0);
         style.spacing.combo_width = 140.0;
+        style.spacing.icon_width = 16.0;
+        style.spacing.icon_width_inner = 10.0;
 
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = BG_ROOT;
@@ -91,48 +93,145 @@ impl M3u8FrontendApp {
         visuals.override_text_color = Some(TEXT_PRIMARY);
 
         visuals.selection.bg_fill = ACCENT_BLUE;
-        visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+        visuals.selection.stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
         visuals.hyperlink_color = BADGE_BLUE_FG;
+
+        // Note: egui uses widget rounding for both buttons and small check/radio boxes;
+        // a 4px subtle rounding keeps checkboxes crisp and square-with-rounded-corners
+        // while cards and inputs use explicit rounded frames.
+        visuals.window_rounding = egui::Rounding::same(12.0);
+        visuals.menu_rounding = egui::Rounding::same(8.0);
 
         visuals.widgets.noninteractive.bg_fill = BG_CARD;
         visuals.widgets.noninteractive.weak_bg_fill = BG_CARD;
         visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_SUBTLE);
         visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_MUTED);
-        visuals.widgets.noninteractive.rounding = egui::Rounding::same(8.0);
+        visuals.widgets.noninteractive.rounding = egui::Rounding::same(6.0);
 
         visuals.widgets.inactive.bg_fill = BG_BTN_SECONDARY;
         visuals.widgets.inactive.weak_bg_fill = BG_BTN_SECONDARY;
         visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_INPUT);
-        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_PRIMARY);
-        visuals.widgets.inactive.rounding = egui::Rounding::same(7.0);
+        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.2_f32, TEXT_PRIMARY);
+        visuals.widgets.inactive.rounding = egui::Rounding::same(4.0);
 
         visuals.widgets.hovered.bg_fill = BG_BTN_HOVER;
         visuals.widgets.hovered.weak_bg_fill = BG_BTN_HOVER;
-        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT_BLUE);
-        visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
-        visuals.widgets.hovered.rounding = egui::Rounding::same(7.0);
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, ACCENT_BLUE);
+        visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
+        visuals.widgets.hovered.rounding = egui::Rounding::same(4.0);
 
         visuals.widgets.active.bg_fill = ACCENT_BLUE;
         visuals.widgets.active.weak_bg_fill = ACCENT_BLUE;
-        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
-        visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
-        visuals.widgets.active.rounding = egui::Rounding::same(7.0);
+        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, egui::Color32::WHITE);
+        visuals.widgets.active.fg_stroke = egui::Stroke::new(1.5_f32, egui::Color32::WHITE);
+        visuals.widgets.active.rounding = egui::Rounding::same(4.0);
 
         visuals.widgets.open.bg_fill = BG_BTN_SECONDARY;
         visuals.widgets.open.weak_bg_fill = BG_BTN_SECONDARY;
-        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT_BLUE);
-        visuals.widgets.open.rounding = egui::Rounding::same(7.0);
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.2_f32, ACCENT_BLUE);
+        visuals.widgets.open.rounding = egui::Rounding::same(4.0);
 
         style.visuals = visuals;
         ctx.set_style(style);
     }
 
+    /// Rounded card container with visible border
     fn card_frame() -> egui::Frame {
         egui::Frame::none()
             .fill(BG_CARD)
-            .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .stroke(egui::Stroke::new(1.2_f32, BORDER_SUBTLE))
             .rounding(egui::Rounding::same(12.0))
             .inner_margin(egui::Margin::symmetric(18.0, 16.0))
+    }
+
+    /// Rounded input field container with clean border so single-line inputs always have rounded borders
+    fn rounded_input(
+        ui: &mut egui::Ui,
+        width: f32,
+        height: f32,
+        text: &mut String,
+        hint: &str,
+    ) -> egui::Response {
+        egui::Frame::none()
+            .fill(BG_INPUT)
+            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+            .rounding(egui::Rounding::same(7.0))
+            .inner_margin(egui::Margin::symmetric(10.0, 5.0))
+            .show(ui, |ui| {
+                ui.add_sized(
+                    [(width - 22.0).max(20.0), (height - 10.0).max(16.0)],
+                    egui::TextEdit::singleline(text)
+                        .hint_text(hint)
+                        .frame(false),
+                )
+            })
+            .inner
+    }
+
+    /// Custom crisp square checkbox with 3.5px rounded corners and vector checkmark
+    fn square_checkbox(ui: &mut egui::Ui, checked: &mut bool, label: &str) -> egui::Response {
+        let spacing = 7.0;
+        let box_size = 16.0;
+        let galley = if label.is_empty() {
+            None
+        } else {
+            Some(ui.painter().layout_no_wrap(
+                label.to_string(),
+                egui::FontId::proportional(13.0),
+                TEXT_PRIMARY,
+            ))
+        };
+
+        let text_w = galley.as_ref().map(|g| g.size().x + spacing).unwrap_or(0.0);
+        let total_size = egui::vec2(box_size + text_w, box_size.max(20.0));
+        let (rect, response) = ui.allocate_exact_size(total_size, egui::Sense::click());
+
+        if response.clicked() {
+            *checked = !*checked;
+        }
+
+        if ui.is_rect_visible(rect) {
+            let box_rect = egui::Rect::from_min_size(
+                egui::pos2(rect.min.x, rect.center().y - box_size * 0.5),
+                egui::vec2(box_size, box_size),
+            );
+
+            let (bg, border) = if *checked {
+                (ACCENT_BLUE, ACCENT_BLUE)
+            } else if response.hovered() {
+                (BG_BTN_HOVER, ACCENT_BLUE)
+            } else {
+                (BG_INPUT, BORDER_INPUT)
+            };
+
+            ui.painter()
+                .rect_filled(box_rect, egui::Rounding::same(3.5), bg);
+            ui.painter().rect_stroke(
+                box_rect,
+                egui::Rounding::same(3.5),
+                egui::Stroke::new(1.2_f32, border),
+            );
+
+            // Vector checkmark inside the square box
+            if *checked {
+                let p1 = egui::pos2(box_rect.min.x + 3.8, box_rect.center().y + 0.3);
+                let p2 = egui::pos2(box_rect.min.x + 6.8, box_rect.max.y - 4.0);
+                let p3 = egui::pos2(box_rect.max.x - 3.5, box_rect.min.y + 4.2);
+                let stroke = egui::Stroke::new(2.0_f32, egui::Color32::WHITE);
+                ui.painter().line_segment([p1, p2], stroke);
+                ui.painter().line_segment([p2, p3], stroke);
+            }
+
+            if let Some(g) = galley {
+                let text_pos = egui::pos2(
+                    box_rect.max.x + spacing,
+                    rect.center().y - g.size().y * 0.5,
+                );
+                ui.painter().galley(text_pos, g, TEXT_PRIMARY);
+            }
+        }
+
+        response
     }
 
     fn pill_badge(
@@ -143,6 +242,7 @@ impl M3u8FrontendApp {
     ) -> egui::Response {
         egui::Frame::none()
             .fill(bg)
+            .stroke(egui::Stroke::new(1.0_f32, bg.gamma_multiply(1.3)))
             .rounding(egui::Rounding::same(12.0))
             .inner_margin(egui::Margin::symmetric(9.0, 3.0))
             .show(ui, |ui| {
@@ -152,7 +252,8 @@ impl M3u8FrontendApp {
     }
 
     fn set_ui_scale(&mut self, ctx: &egui::Context, new_scale: f32) {
-        let clamped = new_scale.clamp(0.75, 2.0);
+        let clamped = (new_scale * 20.0).round() / 20.0;
+        let clamped = clamped.clamp(0.75, 2.25);
         self.settings.ui_scale = clamped;
         ctx.set_zoom_factor(clamped);
         let _ = self.settings.save();
@@ -232,7 +333,7 @@ impl M3u8FrontendApp {
                         }
                         Err(err) => {
                             self.status_banner =
-                                Some((format!("✖ Fetch Info failed: {}", err), true));
+                                Some((format!("x Fetch Info failed: {}", err), true));
                         }
                     }
                 }
@@ -266,7 +367,8 @@ impl M3u8FrontendApp {
     fn enqueue_current_draft(&mut self) {
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
-            self.status_banner = Some(("Please paste a video URL or .m3u8 link.".to_string(), true));
+            self.status_banner =
+                Some(("Please paste a video URL or .m3u8 link.".to_string(), true));
             return;
         }
 
@@ -380,7 +482,7 @@ impl M3u8FrontendApp {
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.label(
-                egui::RichText::new("⬇ Downloader")
+                egui::RichText::new("↓ Downloader")
                     .strong()
                     .size(16.0)
                     .color(TEXT_PRIMARY),
@@ -405,7 +507,11 @@ impl M3u8FrontendApp {
                 } else {
                     egui::Color32::TRANSPARENT
                 })
-                .stroke(egui::Stroke::NONE)
+                .stroke(if selected {
+                    egui::Stroke::NONE
+                } else {
+                    egui::Stroke::new(1.0_f32, BORDER_SUBTLE)
+                })
                 .rounding(egui::Rounding::same(7.0));
 
                 if ui.add(btn).on_hover_text(eng.label()).clicked() {
@@ -417,7 +523,7 @@ impl M3u8FrontendApp {
 
             let active_bin = self.settings.active_binary_for(self.draft.engine);
             if !is_binary_available(&active_bin) {
-                ui.colored_label(DANGER_RED, "✖ Binary missing");
+                ui.colored_label(DANGER_RED, "x Binary missing");
                 if ui.small_button("Locate...").clicked() {
                     if let Some(path) = rfd::FileDialog::new().pick_file() {
                         match self.draft.engine {
@@ -430,20 +536,62 @@ impl M3u8FrontendApp {
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Smooth Zoom Slider
-                let mut zoom = self.settings.ui_scale;
-                ui.spacing_mut().slider_width = 95.0;
+                // Standard Zoom [ - ] 115% [ + ] Buttons
+                let plus_btn = egui::Button::new(
+                    egui::RichText::new("+")
+                        .strong()
+                        .size(14.0)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(BG_BTN_SECONDARY)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+                .rounding(egui::Rounding::same(6.0));
+
                 if ui
-                    .add(
-                        egui::Slider::new(&mut zoom, 0.80..=1.75)
-                            .show_value(false)
-                            .step_by(0.05),
-                    )
-                    .on_hover_text(format!("UI Zoom: {:.0}% (double-click to reset)", zoom * 100.0))
-                    .changed()
+                    .add_sized([28.0, 26.0], plus_btn)
+                    .on_hover_text("Zoom In (Ctrl + +)")
+                    .clicked()
                 {
-                    self.set_ui_scale(ctx, zoom);
+                    self.set_ui_scale(ctx, self.settings.ui_scale + 0.10);
                 }
+
+                let pct = (self.settings.ui_scale * 100.0).round() as i32;
+                let pct_btn = egui::Button::new(
+                    egui::RichText::new(format!("{}%", pct))
+                        .monospace()
+                        .size(12.5)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(BG_INPUT)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+                .rounding(egui::Rounding::same(6.0));
+
+                if ui
+                    .add_sized([52.0, 26.0], pct_btn)
+                    .on_hover_text("Click to reset zoom to 115%")
+                    .clicked()
+                {
+                    self.set_ui_scale(ctx, 1.15);
+                }
+
+                let minus_btn = egui::Button::new(
+                    egui::RichText::new("−")
+                        .strong()
+                        .size(14.0)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(BG_BTN_SECONDARY)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+                .rounding(egui::Rounding::same(6.0));
+
+                if ui
+                    .add_sized([28.0, 26.0], minus_btn)
+                    .on_hover_text("Zoom Out (Ctrl + -)")
+                    .clicked()
+                {
+                    self.set_ui_scale(ctx, self.settings.ui_scale - 0.10);
+                }
+
                 ui.label(egui::RichText::new("Zoom").size(12.5).color(TEXT_MUTED));
 
                 ui.add_space(12.0);
@@ -452,7 +600,7 @@ impl M3u8FrontendApp {
                 let mut max_c = self.settings.max_concurrent;
                 if ui
                     .add_sized(
-                        [34.0, 24.0],
+                        [34.0, 26.0],
                         egui::DragValue::new(&mut max_c).range(1..=8),
                     )
                     .changed()
@@ -474,20 +622,21 @@ impl M3u8FrontendApp {
         Self::card_frame().show(ui, |ui| {
             let avail_w = ui.available_width();
 
-            // Row 1: URL Input + Fetch Info (auto) + Blue Download Button
+            // Row 1: URL Input + Fetch Button + Blue Download Button
             ui.horizontal(|ui| {
                 let download_btn_w = 116.0;
-                let fetch_btn_w = 34.0;
+                let fetch_btn_w = 64.0;
                 let url_w = (avail_w - download_btn_w - fetch_btn_w - 20.0).max(160.0);
 
-                let url_res = ui.add_sized(
-                    [url_w, 34.0],
-                    egui::TextEdit::singleline(&mut self.draft.url)
-                        .hint_text("Paste a video URL or .m3u8 link...")
-                        .margin(egui::Margin::symmetric(12.0, 8.0)),
+                let url_res = Self::rounded_input(
+                    ui,
+                    url_w,
+                    34.0,
+                    &mut self.draft.url,
+                    "Paste a video URL or .m3u8 link...",
                 );
 
-                // If user pastes a new URL, automatically trigger Fetch Info in background
+                // Auto-fetch info when a new URL is pasted
                 if url_res.changed()
                     && (self.draft.url.starts_with("http://")
                         || self.draft.url.starts_with("https://"))
@@ -502,9 +651,20 @@ impl M3u8FrontendApp {
                 }
 
                 ui.add_enabled_ui(!self.is_fetching_info, |ui| {
-                    let icon = if self.is_fetching_info { "⏳" } else { "🔍" };
+                    let label = if self.is_fetching_info {
+                        "..."
+                    } else {
+                        "Fetch"
+                    };
+                    let fetch_btn = egui::Button::new(
+                        egui::RichText::new(label).size(12.5).color(TEXT_PRIMARY),
+                    )
+                    .fill(BG_BTN_SECONDARY)
+                    .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
+                    .rounding(egui::Rounding::same(7.0));
+
                     if ui
-                        .add_sized([fetch_btn_w, 34.0], egui::Button::new(icon))
+                        .add_sized([fetch_btn_w, 34.0], fetch_btn)
                         .on_hover_text("Fetch video title & available resolutions")
                         .clicked()
                     {
@@ -513,7 +673,7 @@ impl M3u8FrontendApp {
                 });
 
                 let dl_btn = egui::Button::new(
-                    egui::RichText::new("⬇ Download")
+                    egui::RichText::new("↓ Download")
                         .strong()
                         .size(13.5)
                         .color(egui::Color32::WHITE),
@@ -533,7 +693,7 @@ impl M3u8FrontendApp {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
                         egui::RichText::new(format!(
-                            "🎬 {}  ·  {}  ·  {}",
+                            "• {}  ·  {}  ·  {}",
                             info.title, info.uploader, info.duration_str
                         ))
                         .size(12.0)
@@ -542,10 +702,19 @@ impl M3u8FrontendApp {
                     for &res_h in &info.resolutions {
                         let target_q = VideoQuality::from_height(res_h);
                         let is_sel = self.draft.quality == target_q;
-                        if ui
-                            .selectable_label(is_sel, format!("{}p", res_h))
-                            .clicked()
-                        {
+                        let res_btn = egui::Button::new(
+                            egui::RichText::new(format!("{}p", res_h))
+                                .size(11.5)
+                                .color(if is_sel {
+                                    egui::Color32::WHITE
+                                } else {
+                                    TEXT_PRIMARY
+                                }),
+                        )
+                        .fill(if is_sel { ACCENT_BLUE } else { BG_BTN_SECONDARY })
+                        .rounding(egui::Rounding::same(6.0));
+
+                        if ui.add(res_btn).clicked() {
                             self.draft.quality = target_q;
                         }
                     }
@@ -565,11 +734,12 @@ impl M3u8FrontendApp {
                 // Col 1: File name
                 ui.vertical(|ui| {
                     ui.label(egui::RichText::new("File name").size(12.0).color(TEXT_MUTED));
-                    ui.add_sized(
-                        [col_w, 32.0],
-                        egui::TextEdit::singleline(&mut self.draft.save_name)
-                            .hint_text("Auto from page title")
-                            .margin(egui::Margin::symmetric(10.0, 7.0)),
+                    Self::rounded_input(
+                        ui,
+                        col_w,
+                        32.0,
+                        &mut self.draft.save_name,
+                        "Auto from page title",
                     );
                 });
 
@@ -609,14 +779,7 @@ impl M3u8FrontendApp {
                 ui.vertical(|ui| {
                     ui.label(egui::RichText::new("Threads").size(12.0).color(TEXT_MUTED));
                     let mut threads_str = self.draft.thread_count.to_string();
-                    if ui
-                        .add_sized(
-                            [col_w, 32.0],
-                            egui::TextEdit::singleline(&mut threads_str)
-                                .margin(egui::Margin::symmetric(10.0, 7.0)),
-                        )
-                        .changed()
-                    {
+                    if Self::rounded_input(ui, col_w, 32.0, &mut threads_str, "8").changed() {
                         if let Ok(val) = threads_str.trim().parse::<u32>() {
                             self.draft.thread_count = val.clamp(1, 64);
                         }
@@ -632,13 +795,7 @@ impl M3u8FrontendApp {
                 let browse_w = 104.0;
                 let dir_w = (avail_w - browse_w - 10.0).max(160.0);
                 let mut dir_str = self.draft.save_dir.to_string_lossy().to_string();
-                if ui
-                    .add_sized(
-                        [dir_w, 32.0],
-                        egui::TextEdit::singleline(&mut dir_str)
-                            .margin(egui::Margin::symmetric(10.0, 7.0)),
-                    )
-                    .changed()
+                if Self::rounded_input(ui, dir_w, 32.0, &mut dir_str, "/path/to/downloads").changed()
                 {
                     self.draft.save_dir = std::path::PathBuf::from(dir_str);
                     self.settings.default_save_dir = self.draft.save_dir.clone();
@@ -646,11 +803,12 @@ impl M3u8FrontendApp {
                 }
 
                 let browse_btn = egui::Button::new(
-                    egui::RichText::new("📁 Browse...")
+                    egui::RichText::new("Browse...")
                         .size(13.0)
                         .color(TEXT_PRIMARY),
                 )
                 .fill(BG_BTN_SECONDARY)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                 .rounding(egui::Rounding::same(7.0));
 
                 if ui.add_sized([browse_w, 32.0], browse_btn).clicked() {
@@ -665,14 +823,18 @@ impl M3u8FrontendApp {
                 }
             });
 
-            ui.add_space(6.0);
+            ui.add_space(8.0);
 
-            // Row 4: 3 Checkboxes -> Download subtitles | Auto-select best streams | Skip if file exists
+            // Row 4: 3 Crisp Square Checkboxes -> Download subtitles | Auto-select best streams | Skip if file exists
             ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 18.0;
-                ui.checkbox(&mut self.draft.download_subtitles, "Download subtitles");
-                ui.checkbox(&mut self.draft.auto_select, "Auto-select best streams");
-                ui.checkbox(&mut self.draft.skip_if_exists, "Skip if file exists");
+                ui.spacing_mut().item_spacing.x = 22.0;
+                Self::square_checkbox(ui, &mut self.draft.download_subtitles, "Download subtitles");
+                Self::square_checkbox(
+                    ui,
+                    &mut self.draft.auto_select,
+                    "Auto-select best streams",
+                );
+                Self::square_checkbox(ui, &mut self.draft.skip_if_exists, "Skip if file exists");
             });
 
             ui.add_space(4.0);
@@ -706,20 +868,10 @@ impl M3u8FrontendApp {
 
                 // Trim Start -> End + Proxy Dropdown
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.draft.trim_enabled, "Trim");
-                    ui.add_sized(
-                        [74.0, 28.0],
-                        egui::TextEdit::singleline(&mut self.draft.trim_start)
-                            .hint_text("00:00")
-                            .margin(egui::Margin::symmetric(8.0, 5.0)),
-                    );
+                    Self::square_checkbox(ui, &mut self.draft.trim_enabled, "Trim");
+                    Self::rounded_input(ui, 76.0, 28.0, &mut self.draft.trim_start, "00:00");
                     ui.label(egui::RichText::new("→").color(TEXT_MUTED));
-                    ui.add_sized(
-                        [74.0, 28.0],
-                        egui::TextEdit::singleline(&mut self.draft.trim_end)
-                            .hint_text("20:00")
-                            .margin(egui::Margin::symmetric(8.0, 5.0)),
-                    );
+                    Self::rounded_input(ui, 76.0, 28.0, &mut self.draft.trim_end, "20:00");
 
                     ui.add_space(18.0);
                     ui.label(egui::RichText::new("Proxy").size(12.5).color(TEXT_MUTED));
@@ -733,10 +885,12 @@ impl M3u8FrontendApp {
                         });
 
                     if self.draft.proxy_mode == ProxyMode::Custom {
-                        ui.add_sized(
-                            [180.0, 28.0],
-                            egui::TextEdit::singleline(&mut self.draft.custom_proxy_url)
-                                .hint_text("http://127.0.0.1:8080"),
+                        Self::rounded_input(
+                            ui,
+                            185.0,
+                            28.0,
+                            &mut self.draft.custom_proxy_url,
+                            "http://127.0.0.1:8080",
                         );
                     }
 
@@ -764,27 +918,17 @@ impl M3u8FrontendApp {
                 let mut remove_idx: Option<usize> = None;
                 for (idx, header) in self.draft.headers.iter_mut().enumerate() {
                     let row_w = ui.available_width();
-                    let key_w = (row_w * 0.20).clamp(120.0, 190.0);
+                    let key_w = (row_w * 0.22).clamp(125.0, 195.0);
                     let val_w = (row_w - key_w - 64.0).max(140.0);
 
                     ui.horizontal(|ui| {
-                        ui.checkbox(&mut header.enabled, "");
-                        ui.add_sized(
-                            [key_w, 30.0],
-                            egui::TextEdit::singleline(&mut header.key)
-                                .hint_text("Header")
-                                .margin(egui::Margin::symmetric(10.0, 6.0)),
-                        );
-                        ui.add_sized(
-                            [val_w, 30.0],
-                            egui::TextEdit::singleline(&mut header.value)
-                                .hint_text("Value")
-                                .margin(egui::Margin::symmetric(10.0, 6.0)),
-                        );
+                        Self::square_checkbox(ui, &mut header.enabled, "");
+                        Self::rounded_input(ui, key_w, 30.0, &mut header.key, "Header");
+                        Self::rounded_input(ui, val_w, 30.0, &mut header.value, "Value");
                         if ui
                             .add(
                                 egui::Button::new(
-                                    egui::RichText::new("✕").color(DANGER_RED).size(13.0),
+                                    egui::RichText::new("×").color(DANGER_RED).size(16.0).strong(),
                                 )
                                 .frame(false),
                             )
@@ -802,11 +946,12 @@ impl M3u8FrontendApp {
 
                 ui.add_space(4.0);
                 let add_hdr_btn = egui::Button::new(
-                    egui::RichText::new("＋ Add header")
+                    egui::RichText::new("+ Add header")
                         .size(12.5)
                         .color(TEXT_PRIMARY),
                 )
                 .fill(BG_BTN_SECONDARY)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                 .rounding(egui::Rounding::same(7.0));
 
                 if ui.add_sized([110.0, 28.0], add_hdr_btn).clicked() {
@@ -853,6 +998,7 @@ impl M3u8FrontendApp {
                         .color(TEXT_MUTED),
                 )
                 .fill(BG_BTN_SECONDARY)
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                 .rounding(egui::Rounding::same(7.0));
 
                 if ui.add_sized([105.0, 28.0], clear_btn).clicked() {
@@ -896,7 +1042,7 @@ impl M3u8FrontendApp {
             let final_filename = format!("{}{}", task.config.display_save_name(), ext);
 
             Self::card_frame().show(ui, |ui| {
-                // Card Row 1: Bold Filename on left | Pause/Retry, Folder, Remove buttons on right
+                // Card Row 1: Bold Filename on left | Pause/Resume, Open Folder, Remove buttons on right
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(&final_filename)
@@ -908,11 +1054,15 @@ impl M3u8FrontendApp {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
 
-                        // Red ✕ Button (Cancel if active, Remove if terminal)
+                        // Red × Button (Cancel if active, Remove if terminal)
                         let x_btn = egui::Button::new(
-                            egui::RichText::new("✕").color(DANGER_RED).size(13.0),
+                            egui::RichText::new("×")
+                                .color(DANGER_RED)
+                                .size(16.0)
+                                .strong(),
                         )
                         .fill(BG_BTN_SECONDARY)
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                         .rounding(egui::Rounding::same(7.0));
 
                         if ui
@@ -930,15 +1080,19 @@ impl M3u8FrontendApp {
                             remove_id = Some(task.id);
                         }
 
-                        // Gold 📁 Open Folder Button
+                        // Open Folder Button (Vector folder glyph / clean text)
                         let folder_btn = egui::Button::new(
-                            egui::RichText::new("📁").color(FOLDER_GOLD).size(13.5),
+                            egui::RichText::new("Folder")
+                                .color(FOLDER_GOLD)
+                                .size(12.0)
+                                .strong(),
                         )
                         .fill(BG_BTN_SECONDARY)
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                         .rounding(egui::Rounding::same(7.0));
 
                         if ui
-                            .add_sized([36.0, 28.0], folder_btn)
+                            .add_sized([56.0, 28.0], folder_btn)
                             .on_hover_text("Open output folder")
                             .clicked()
                         {
@@ -947,14 +1101,15 @@ impl M3u8FrontendApp {
                                 .spawn();
                         }
 
-                        // Pause / Resume (Retry) Button
+                        // Pause / Resume Button
                         if task.status.is_active() || task.status == TaskStatus::Queued {
                             let pause_btn = egui::Button::new(
-                                egui::RichText::new("⏸ Pause")
+                                egui::RichText::new("|| Pause")
                                     .size(12.5)
                                     .color(TEXT_PRIMARY),
                             )
                             .fill(BG_BTN_SECONDARY)
+                            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                             .rounding(egui::Rounding::same(7.0));
 
                             if ui.add_sized([74.0, 28.0], pause_btn).clicked() {
@@ -962,11 +1117,12 @@ impl M3u8FrontendApp {
                             }
                         } else if task.status != TaskStatus::Completed {
                             let resume_btn = egui::Button::new(
-                                egui::RichText::new("▶ Resume")
+                                egui::RichText::new("▸ Resume")
                                     .size(12.5)
                                     .color(TEXT_PRIMARY),
                             )
                             .fill(BG_BTN_SECONDARY)
+                            .stroke(egui::Stroke::new(1.0_f32, BORDER_INPUT))
                             .rounding(egui::Rounding::same(7.0));
 
                             if ui.add_sized([80.0, 28.0], resume_btn).clicked() {
@@ -1026,8 +1182,8 @@ impl M3u8FrontendApp {
                 let pct_text = format!("{:.1}%", task.progress * 100.0);
                 ui.add(
                     egui::ProgressBar::new(task.progress)
-                        .desired_height(15.0)
-                        .rounding(egui::Rounding::same(7.5))
+                        .desired_height(16.0)
+                        .rounding(egui::Rounding::same(8.0))
                         .fill(if task.status == TaskStatus::Completed {
                             BADGE_GREEN_FG
                         } else {
@@ -1038,17 +1194,17 @@ impl M3u8FrontendApp {
 
                 ui.add_space(5.0);
 
-                // Card Row 4: Telemetry footer -> ⚡ 995 KiB/s  🕒 ETA 00:59  |  https://...
+                // Card Row 4: Telemetry footer -> Speed | ETA | URL (using clean built-in font symbols)
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        egui::RichText::new(format!("⚡ {}", task.speed))
+                        egui::RichText::new(format!("Speed: {}", task.speed))
                             .monospace()
                             .size(12.0)
                             .color(TEXT_MUTED),
                     );
-                    ui.add_space(6.0);
+                    ui.label(egui::RichText::new("·").color(BORDER_SUBTLE));
                     ui.label(
-                        egui::RichText::new(format!("🕒 {}", task.eta))
+                        egui::RichText::new(format!("Time: {}", task.eta))
                             .monospace()
                             .size(12.0)
                             .color(TEXT_MUTED),
@@ -1178,7 +1334,7 @@ impl eframe::App for M3u8FrontendApp {
                     ui.horizontal(|ui| {
                         let color = if *is_err { DANGER_RED } else { BADGE_GREEN_FG };
                         ui.colored_label(color, msg);
-                        if ui.small_button("✕").clicked() {
+                        if ui.small_button("×").clicked() {
                             self.status_banner = None;
                         }
                     });

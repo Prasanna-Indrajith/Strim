@@ -94,8 +94,8 @@ impl VideoQuality {
             VideoQuality::Q240p => "240p".to_string(),
             VideoQuality::Q144p => "144p".to_string(),
             VideoQuality::CustomHeight(h) => format!("{}p", h),
-            VideoQuality::AudioMp3 => "🎵 MP3".to_string(),
-            VideoQuality::AudioM4a => "🎵 M4A".to_string(),
+            VideoQuality::AudioMp3 => "Audio (MP3)".to_string(),
+            VideoQuality::AudioM4a => "Audio (M4A)".to_string(),
         }
     }
 
