@@ -1,0 +1,65 @@
+# Project Progress & 3-Phase Roadmap
+
+## Overview
+- **Project**: `m3u8_frontend` — Pure Rust (`eframe` / `egui`) Desktop GUI for `N_m3u8DL-RE`
+- **Target CLI Binary**: `./untrack/N_m3u8DL-RE` (Beta version `20260628`)
+- **Reference Workflow**: `./untrack/example.md` & `./untrack/README.en.md`
+
+---
+
+## Workspace & Git Status
+- [x] Initialize Git repository (`git init`)
+- [x] Create `/untrack` directory and move existing root files (`N_m3u8DL-RE`, `README.en.md`, `example.md`) into `/untrack/`
+- [x] Configure `.gitignore` to ignore `/untrack/`, `/target/`, `/downloads/`, `/tmp/`, and media files
+- [x] Create `docs/progress.md` to track development across all 3 phases
+
+---
+
+## Phase 1: Foundation, CLI Engine & Core Quick-Download Form
+**Goal**: Set up the Rust/Cargo project, implement the `N_m3u8DL-RE` command builder and cURL parser based on `untrack/example.md`, and build the main task creation UI.
+
+### Tasks
+- [ ] **1.1 Project Scaffolding**: Initialize `Cargo.toml` (`eframe`, `egui`, `tokio`, `serde`, `serde_json`, `regex`, `uuid`, `rfd`) and core module hierarchy (`src/main.rs`, `src/model.rs`, `src/command.rs`, `src/engine.rs`, `src/app.rs`).
+- [ ] **1.2 Data Model & Defaults (`src/model.rs`)**:
+  - Define `DownloadConfig` with default headers (`Referer`, `Origin`, `User-Agent`) and flags (`--save-name`, `--auto-select`, `--no-log`, `--binary-merge`, `-M format=mp4`) matching `untrack/example.md`.
+  - Support automatic binary resolution (checking `./untrack/N_m3u8DL-RE`, `./N_m3u8DL-RE`, and system `PATH`).
+- [ ] **1.3 Command Builder & cURL Parser (`src/command.rs`)**:
+  - Build validated CLI arguments targeting `N_m3u8DL-RE (20260628)` with `--no-ansi-color` for clean output parsing.
+  - Implement "Paste from cURL / URL" parser to automatically extract the stream URL and `-H` headers (`Referer`, `Origin`, `User-Agent`, `Cookie`, etc.).
+  - Generate live shell command preview matching `untrack/example.md`.
+- [ ] **1.4 New Download Form UI (`src/app.rs`)**:
+  - URL / cURL input box with quick-paste button.
+  - Save Name input with optional auto-increment (`1`, `2`, `3`...) and Output Directory picker (`--save-dir`).
+  - Editable HTTP Headers table (`-H`) with enable/disable toggles and `+ Add Header`.
+  - Download & Muxing controls (`--auto-select`, `--binary-merge`, `--no-log`, `-mt`, container format `mp4`/`mkv`/`ts`, `--thread-count`).
+
+---
+
+## Phase 2: Async Multi-Download Queue & Real-Time Progress Engine
+**Goal**: Execute multiple `N_m3u8DL-RE` jobs asynchronously in the background with concurrency control, real-time progress bar extraction, and task lifecycle management.
+
+### Tasks
+- [ ] **2.1 Tokio Queue Scheduler (`src/engine.rs`)**:
+  - Background `tokio` manager supporting configurable max concurrent downloads (e.g., 1–5 simultaneous tasks).
+  - Process spawning (`tokio::process::Command`) and child process tracking by task UUID.
+- [ ] **2.2 Real-Time `\r`/`\n` Stream Parser (`src/engine.rs`)**:
+  - Custom async byte/line reader splitting on both `\r` and `\n` to capture `Spectre.Console` live progress updates.
+  - Regex extraction for percentage (`%`), segment progress (`done/total`), speed (`MB/s`, `KB/s`), ETA, and task phase (`Parsing`, `Downloading`, `Merging`, `Muxing`, `Completed`, `Failed`).
+- [ ] **2.3 Interactive Queue Table UI (`src/app.rs`)**:
+  - Live progress bars (`egui::ProgressBar`), speed indicators, segment counters, and color-coded status badges.
+  - Task controls: **Cancel / Stop** (kills child process cleanly), **Retry**, **Remove**, and **Clear Completed**.
+
+---
+
+## Phase 3: Live Log Viewer, Site Presets & Persistence
+**Goal**: Provide deep visibility into task execution via a real-time log drawer, save user configurations/presets across sessions, and verify end-to-end reliability.
+
+### Tasks
+- [ ] **3.1 Per-Task Live Log Viewer (`src/app.rs`)**:
+  - Split bottom panel showing real-time stdout/stderr for any selected task in the queue.
+  - Auto-scroll toggle, log filter/clear, and "Copy Logs" / "Copy CLI Command" buttons.
+- [ ] **3.2 Site Presets & Persistent Settings (`src/config.rs`)**:
+  - Save/load custom header & flag presets (e.g., default `example.md` preset, custom site templates) and global app settings (binary path, default output directory, max concurrency).
+- [ ] **3.3 End-to-End Verification & Git Milestones**:
+  - Unit tests for CLI command generation, cURL header parsing, and progress line parsing.
+  - Smoke test with `./untrack/N_m3u8DL-RE` and clean Git commits per phase.
