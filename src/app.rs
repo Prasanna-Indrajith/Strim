@@ -140,6 +140,20 @@ impl M3u8FrontendApp {
         visuals.widgets.open.bg_stroke = egui::Stroke::new(1.2_f32, HIG_SYSTEM_BLUE);
         visuals.widgets.open.rounding = egui::Rounding::same(6.0);
 
+        // --- scroll bars: slim, no grow-on-hover, softer handle ---
+        let sc = &mut style.spacing.scroll;
+        sc.floating = true;
+        sc.bar_width = 6.0;
+        sc.floating_width = 6.0;
+        sc.floating_allocated_width = 12.0;
+        sc.bar_inner_margin = 2.0;
+        sc.bar_outer_margin = 0.0;
+
+        // visible again, but quiet
+        sc.dormant_handle_opacity = 0.0;
+        sc.active_handle_opacity = 0.30;
+        sc.interact_handle_opacity = 0.50;
+
         style.visuals = visuals;
         ctx.set_style(style);
     }
