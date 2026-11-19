@@ -321,7 +321,7 @@ impl Default for DownloadConfig {
             save_name: String::new(),
             use_auto_title: false,
             save_dir: default_downloads_dir(),
-            headers: default_example_headers(),
+            headers: default_request_headers(),
             auto_select: true,
             no_log: true,
             binary_merge: true,
@@ -345,16 +345,12 @@ impl Default for DownloadConfig {
     }
 }
 
-pub fn default_example_headers() -> Vec<HeaderEntry> {
-    vec![
-        HeaderEntry::new("Referer", "https://www.pornhub.com/", true),
-        HeaderEntry::new("Origin", "https://www.pornhub.com", true),
-        HeaderEntry::new(
-            "User-Agent",
-            "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
-            true,
-        ),
-    ]
+pub fn default_request_headers() -> Vec<HeaderEntry> {
+    vec![HeaderEntry::new(
+        "User-Agent",
+        "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
+        true,
+    )]
 }
 
 pub fn default_downloads_dir() -> PathBuf {

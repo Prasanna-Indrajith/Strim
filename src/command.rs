@@ -378,10 +378,6 @@ pub struct ParsedInput {
     pub save_name: Option<String>,
 }
 
-/// Parses a pasted string which can be:
-/// - A plain URL (`https://.../master.m3u8` or `https://www.pornhub.com/view_video.php?viewkey=...`)
-/// - A browser "Copy as cURL" command (`curl 'https://...' -H 'Referer: ...'`)
-/// - An `N_m3u8DL-RE` or `yt-dlp` CLI snippet
 pub fn parse_smart_input(input: &str) -> ParsedInput {
     let trimmed = input.trim();
     if trimmed.is_empty() {
@@ -517,7 +513,7 @@ mod tests {
     use crate::model::{DownloaderEngine, MuxFormat, VideoQuality};
 
     #[test]
-    fn test_build_cli_args_matches_example_md() {
+    fn test_build_cli_args_nm3u8dl() {
         let mut cfg = DownloadConfig::default();
         cfg.engine = DownloaderEngine::Nm3u8dlRe;
         cfg.url = "https://example.com/master.m3u8".to_string();
@@ -531,7 +527,7 @@ mod tests {
         assert!(args.contains(&"--no-log".to_string()));
         assert!(args.contains(&"--binary-merge".to_string()));
         assert!(args.contains(&"format=mp4".to_string()));
-        assert!(args.contains(&"Referer: https://www.pornhub.com/".to_string()));
+        assert!(args.iter().any(|a| a.starts_with("User-Agent: ")));
     }
 
     #[test]
@@ -541,7 +537,7 @@ mod tests {
         cfg.quality = VideoQuality::Q1080p;
         cfg.download_subtitles = true;
         cfg.sponsorblock_remove = true;
-        cfg.url = "https://www.pornhub.com/view_video.php?viewkey=69987610a3425".to_string();
+        cfg.url = "https://example.com/watch?v=abc123".to_string();
         cfg.save_name = "my_video".to_string();
         cfg.mux_format = MuxFormat::Mp4;
 
@@ -554,7 +550,7 @@ mod tests {
         assert!(args.contains(&"my_video_1080p.%(ext)s".to_string()));
         assert_eq!(
             args.last().map(String::as_str),
-            Some("https://www.pornhub.com/view_video.php?viewkey=69987610a3425")
+            Some("https://example.com/watch?v=abc123")
         );
     }
 
@@ -562,8 +558,8 @@ mod tests {
     fn test_parse_smart_input_curl_and_example() {
         let snippet = r#"
 ./N_m3u8DL-RE 'https://cdn.example.com/hls/video.m3u8?token=123' \
-  -H 'Referer: https://www.pornhub.com/' \
-  -H 'Origin: https://www.pornhub.com' \
+  -H 'Referer: https://example.com/' \
+  -H 'Origin: https://example.com' \
   -H 'User-Agent: Mozilla/5.0' \
   --save-name '42'
 "#;
@@ -575,6 +571,6 @@ mod tests {
         assert_eq!(parsed.save_name.as_deref(), Some("42"));
         assert_eq!(parsed.headers.len(), 3);
         assert_eq!(parsed.headers[0].key, "Referer");
-        assert_eq!(parsed.headers[0].value, "https://www.pornhub.com/");
+        assert_eq!(parsed.headers[0].value, "https://example.com/");
     }
 }

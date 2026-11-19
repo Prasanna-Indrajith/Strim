@@ -1,8 +1,8 @@
 [package]
-name = "m3u8_frontend"
+name = "Strim"
 version = "0.1.0"
-edition = "2021"
-description = "Rust desktop frontend for N_m3u8DL-RE"
+edition = "2024"
+description = "A modern desktop media downloading and stream processing application built with Rust."
 
 [dependencies]
 eframe = "0.29"
