@@ -16,10 +16,10 @@ pub enum SvgIcon {
     ChevronDown,
     ChevronRight,
     Check,
-    Bolt,
     Clock,
     Copy,
     Trash,
+    Terminal,
 }
 
 /// Paints a crisp 24x24-normalized vector icon inside `rect` using `color`.
@@ -100,14 +100,6 @@ pub fn paint_svg_icon(painter: &Painter, rect: Rect, icon: SvgIcon, color: Color
             painter.line_segment([pt(0.22, 0.52), pt(0.42, 0.74)], stroke);
             painter.line_segment([pt(0.42, 0.74), pt(0.78, 0.28)], stroke);
         }
-        SvgIcon::Bolt => {
-            let thin = Stroke::new((stroke_w * 0.9).max(1.3_f32), color);
-            painter.line_segment([pt(0.56, 0.14), pt(0.26, 0.54)], thin);
-            painter.line_segment([pt(0.26, 0.54), pt(0.52, 0.54)], thin);
-            painter.line_segment([pt(0.52, 0.54), pt(0.42, 0.86)], thin);
-            painter.line_segment([pt(0.42, 0.86), pt(0.74, 0.46)], thin);
-            painter.line_segment([pt(0.74, 0.46), pt(0.48, 0.46)], thin);
-        }
         SvgIcon::Clock => {
             let thin = Stroke::new((stroke_w * 0.85).max(1.2_f32), color);
             painter.circle_stroke(pt(0.50, 0.50), side * 0.34, thin);
@@ -126,6 +118,12 @@ pub fn paint_svg_icon(painter: &Painter, rect: Rect, icon: SvgIcon, color: Color
             painter.line_segment([pt(0.20, 0.28), pt(0.80, 0.28)], thin);
             let can = Rect::from_min_max(pt(0.28, 0.28), pt(0.72, 0.82));
             painter.rect_stroke(can, Rounding::same(2.0), thin);
+        }
+        SvgIcon::Terminal => {
+            let thin = Stroke::new((stroke_w * 0.85).max(1.2_f32), color);
+            painter.line_segment([pt(0.20, 0.25), pt(0.45, 0.50)], thin);
+            painter.line_segment([pt(0.45, 0.50), pt(0.20, 0.75)], thin);
+            painter.line_segment([pt(0.55, 0.80), pt(0.85, 0.80)], thin);
         }
     }
 }

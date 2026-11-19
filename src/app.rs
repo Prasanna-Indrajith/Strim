@@ -78,7 +78,7 @@ impl M3u8FrontendApp {
             settings,
             draft,
             status_banner: None,
-            advanced_open: true,
+            advanced_open: false,
             is_fetching_info: false,
             fetched_info: None,
             tasks: Vec::new(),
@@ -447,37 +447,42 @@ impl M3u8FrontendApp {
     }
 
     fn available_quality_options(&self) -> Vec<VideoQuality> {
-        let mut list = vec![
-            VideoQuality::Best,
-            VideoQuality::Q2160p,
-            VideoQuality::Q1440p,
-            VideoQuality::Q1080p,
-            VideoQuality::Q720p,
-            VideoQuality::Q480p,
-            VideoQuality::Q360p,
-            VideoQuality::Q240p,
-            VideoQuality::Q144p,
-        ];
-
-        if let Some(info) = &self.fetched_info {
-            for &h in &info.resolutions {
-                let q = VideoQuality::from_height(h);
-                if !list.contains(&q) {
-                    list.push(q);
+        let mut heights: Vec<VideoQuality> = match &self.fetched_info {
+            Some(info) if !info.resolutions.is_empty() => {
+                let mut v = Vec::new();
+                for &h in &info.resolutions {
+                    let q = VideoQuality::from_height(h);
+                    if !v.contains(&q) {
+                        v.push(q);
+                    }
                 }
+                v
             }
-        }
+        
+            _ => {
 
-        if let VideoQuality::CustomHeight(_) = self.draft.quality {
-            if !list.contains(&self.draft.quality) {
-                list.push(self.draft.quality);
+                let mut v = vec![
+                    VideoQuality::Best,
+                    VideoQuality::Q2160p,
+                    VideoQuality::Q1440p,
+                    VideoQuality::Q1080p,
+                    VideoQuality::Q720p,
+                    VideoQuality::Q480p,
+                    VideoQuality::Q360p,
+                    VideoQuality::Q240p,
+                    VideoQuality::Q144p,
+                ];
+
+                if let VideoQuality::CustomHeight(_) = self.draft.quality {
+                    if !v.contains(&self.draft.quality) {
+                        v.push(self.draft.quality);
+                    }
+                }
+                v
             }
-        }
+        };
 
-        let mut heights: Vec<VideoQuality> = list
-            .into_iter()
-            .filter(|q| q.height().is_some())
-            .collect();
+        heights.retain(|q| q.height().is_some());
         heights.sort_by(|a, b| b.height().cmp(&a.height()));
 
         let mut final_list = vec![VideoQuality::Best];
@@ -711,40 +716,60 @@ impl M3u8FrontendApp {
             // Optional Fetched Resolutions quick-bar
             if let Some(info) = self.fetched_info.clone() {
                 ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    inline_icon(ui, SvgIcon::Check, 13.0, HIG_SYSTEM_GREEN);
-                    ui.label(
-                        egui::RichText::new(format!(
-                            "{}  ·  {}  ·  {}",
-                            info.title, info.uploader, info.duration_str
-                        ))
-                        .size(12.0)
-                        .color(HIG_PILL_BLUE_FG),
-                    );
-                    for &res_h in &info.resolutions {
-                        let target_q = VideoQuality::from_height(res_h);
-                        let is_sel = self.draft.quality == target_q;
-                        let res_btn = egui::Button::new(
-                            egui::RichText::new(format!("{}p", res_h))
-                                .size(11.5)
-                                .color(if is_sel {
-                                    egui::Color32::WHITE
-                                } else {
-                                    HIG_LABEL_PRIMARY
-                                }),
-                        )
-                        .fill(if is_sel {
-                            HIG_SYSTEM_BLUE
-                        } else {
-                            HIG_BG_TERTIARY
-                        })
-                        .rounding(egui::Rounding::same(6.0));
 
-                        if ui.add(res_btn).clicked() {
-                            self.draft.quality = target_q;
-                        }
-                    }
+                // Row 1: ✓ title · uploader · duration   (truncates cleanly)
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    inline_icon(ui, SvgIcon::Check, 13.0, HIG_SYSTEM_GREEN);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(format!(
+                                "{}  ·  {}  ·  {}",
+                                info.title, info.uploader, info.duration_str
+                            ))
+                            .size(12.0)
+                            .color(HIG_PILL_BLUE_FG),
+                        )
+                        .truncate(),
+                    );
                 });
+
+                ui.add_space(2.0);
+
+                // Row 2: quality chips
+                // ui.horizontal_wrapped(|ui| {
+                //     ui.spacing_mut().item_spacing.x = 6.0;
+                //     ui.label(
+                //         egui::RichText::new("Available resolutions:")
+                //             .size(12.0)
+                //             .color(HIG_LABEL_SECONDARY),
+                //     );
+
+                //     for &res_h in &info.resolutions {
+                //         let target_q = VideoQuality::from_height(res_h);
+                //         let is_sel = self.draft.quality == target_q;
+                //         let res_btn = egui::Button::new(
+                //             egui::RichText::new(format!("{}p", res_h))
+                //                 .size(11.5)
+                //                 .color(if is_sel {
+                //                     egui::Color32::WHITE
+                //                 } else {
+                //                     HIG_LABEL_PRIMARY
+                //                 }),
+                //         )
+                //         .fill(if is_sel {
+                //             HIG_SYSTEM_BLUE
+                //         } else {
+                //             HIG_BG_TERTIARY
+                //         })
+                //         .rounding(egui::Rounding::same(6.0))
+                //         .min_size(egui::vec2(0.0, 22.0));
+
+                //         if ui.add(res_btn).clicked() {
+                //             self.draft.quality = target_q;
+                //         }
+                //     }
+                // });
             }
 
             ui.add_space(8.0);
@@ -812,21 +837,6 @@ impl M3u8FrontendApp {
                             ui.selectable_value(&mut self.draft.mux_format, MuxFormat::Ts, "TS");
                         });
                 });
-
-                // Col 4: Threads
-                ui.vertical(|ui| {
-                    ui.label(
-                        egui::RichText::new("Threads")
-                            .size(12.0)
-                            .color(HIG_LABEL_SECONDARY),
-                    );
-                    let mut threads_str = self.draft.thread_count.to_string();
-                    if Self::rounded_input(ui, col_w, 32.0, &mut threads_str, "8").changed() {
-                        if let Ok(val) = threads_str.trim().parse::<u32>() {
-                            self.draft.thread_count = val.clamp(1, 64);
-                        }
-                    }
-                });
             });
 
             ui.add_space(8.0);
@@ -890,7 +900,7 @@ impl M3u8FrontendApp {
 
             ui.add_space(4.0);
 
-            // Row 5: Collapsible Advanced Section with Vector Chevron + Live Summary Header
+            // Row 5: Collapsible Advanced Section with Vector Chevron + Live Summary Header + Threads + Trim Start/End + Proxy Mode + Copy CLI button 
             let active_headers = self.draft.headers.iter().filter(|h| h.enabled).count();
             let mut summary_parts = vec![format!("{} header(s)", active_headers)];
             if let Some(range) = self.draft.effective_trim_range() {
@@ -958,6 +968,13 @@ impl M3u8FrontendApp {
                         );
                     }
 
+                    // Thread Count
+                    if self.draft.engine == DownloaderEngine::Nm3u8dlRe {
+                        ui.add_space(18.0);
+                        ui.label(egui::RichText::new("Threads").size(12.5).color(HIG_LABEL_SECONDARY));
+                        ui.add(egui::DragValue::new(&mut self.draft.thread_count).range(1..=64));
+                    }
+
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let bin = self.settings.active_binary_for(self.draft.engine);
                         let preview = format_shell_preview(&bin, &self.draft);
@@ -980,7 +997,7 @@ impl M3u8FrontendApp {
                         }
                     });
                 });
-
+                
                 ui.add_space(8.0);
                 ui.label(
                     egui::RichText::new("Custom request headers")
@@ -1135,265 +1152,209 @@ impl M3u8FrontendApp {
 
             let final_filename = format!("{}{}", task.config.display_save_name(), ext);
 
-            Self::card_frame().show(ui, |ui| {
-                // Card Row 1: Bold Filename on left | Vector Pause/Resume, Vector Folder, Vector Close buttons on right
+            let ghost = |ui: &mut egui::Ui, icon: SvgIcon, tip: &str, active: bool| -> egui::Response {
+                icon_button(
+                    ui, egui::vec2(30.0, 30.0), Some(icon),
+                    if active { HIG_LABEL_PRIMARY } else { HIG_LABEL_SECONDARY }, "", HIG_LABEL_PRIMARY,
+                    if active { HIG_BG_TERTIARY } else { egui::Color32::TRANSPARENT },
+                    HIG_BG_ELEVATED_HOVER, egui::Stroke::NONE, 7.0,
+                )
+                .on_hover_text(tip)
+            };
+
+            let running = matches!(
+                task.status,
+                TaskStatus::Starting | TaskStatus::Downloading | TaskStatus::Merging
+            );
+            let failed = matches!(task.status, TaskStatus::Failed(_));
+            let pct = task.progress.clamp(0.0, 1.0);
+
+            let frame_resp = Self::card_frame().show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new(&final_filename)
-                            .strong()
-                            .size(15.0)
-                            .color(HIG_LABEL_PRIMARY),
-                    );
+                    ui.spacing_mut().item_spacing.x = 12.0;
 
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        let btn_border = egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT);
+                    // column widths: right = 3 ghost buttons (30) + primary (36) + 3 gaps (4)
+                    let right_w = 30.0 * 3.0 + 36.0 + 4.0 * 3.0;
+                    let left_w = (ui.available_width() - right_w - 12.0).max(120.0);
 
-                        // Vector Close Button (Cancel if active, Remove if terminal)
-                        if icon_button(
-                            ui,
-                            egui::vec2(34.0, 28.0),
-                            Some(SvgIcon::Close),
-                            HIG_SYSTEM_RED,
-                            "",
-                            HIG_SYSTEM_RED,
-                            HIG_BG_TERTIARY,
-                            HIG_BG_ELEVATED_HOVER,
-                            btn_border,
-                            7.0,
-                        )
-                        .on_hover_text(if task.status.is_terminal() {
-                            "Remove from queue"
-                        } else {
-                            "Cancel & remove"
-                        })
-                        .clicked()
-                        {
-                            if !task.status.is_terminal() {
-                                cancel_id = Some(task.id);
+                    // ================= COLUMN 1: two rows (title / status line) =================
+                    let left_h = ui
+                        .vertical(|ui| {
+                            ui.set_width(left_w);
+                            ui.spacing_mut().item_spacing.y = 3.0;
+
+                            // row 1: title (truncated; egui shows the full name on hover by itself)
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(&final_filename)
+                                        .strong().size(15.0).color(HIG_LABEL_PRIMARY),
+                                )
+                                .truncate(),
+                            );
+
+                            // row 2: status line
+                            let sec = HIG_LABEL_SECONDARY;
+                            let mono = |t: String, c: egui::Color32| {
+                                egui::RichText::new(t).monospace().size(12.0).color(c)
+                            };
+                            let status: Option<(String, egui::Color32)> = match &task.status {
+                                TaskStatus::Downloading => None,
+                                TaskStatus::Queued => Some(("Queued".into(), sec)),
+                                TaskStatus::Starting => Some(("Starting".into(), sec)),
+                                TaskStatus::Merging => Some(("Merging".into(), HIG_PILL_BLUE_FG)),
+                                TaskStatus::Completed => Some(("Completed".into(), HIG_SYSTEM_GREEN)),
+                                TaskStatus::Failed(e) => Some((format!("Failed: {e}"), HIG_SYSTEM_RED)),
+                                TaskStatus::Cancelled => Some(("Paused".into(), HIG_SYSTEM_YELLOW)),
+                            };
+
+                            let line = ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 5.0;
+                                if let Some((s, c)) = &status {
+                                    if failed {
+                                        ui.add(egui::Label::new(mono(s.clone(), *c)).truncate());
+                                    } else {
+                                        ui.label(mono(s.clone(), *c));
+                                    }
+                                }
+                                if !failed {
+                                    if status.is_some() {
+                                        ui.label(mono("·".into(), sec));
+                                    }
+                                    let detail = if running {
+                                        format!("{:.1}% · {} · ETA {}", pct * 100.0, task.speed, task.eta)
+                                    } else {
+                                        format!("{:.1}%", pct * 100.0)
+                                    };
+                                    ui.label(mono(detail, sec));
+                                }
+                            });
+                            // details tooltip lives on the status line, so it never doubles with the title's
+                            if !failed {
+                                line.response.on_hover_text(format!(
+                                    "{} · {}\n{}",
+                                    task.config.engine.short_label(),
+                                    task.config.quality.label(),
+                                    task.config.url
+                                ));
                             }
-                            remove_id = Some(task.id);
-                        }
+                        })
+                        .response
+                        .rect
+                        .height();
 
-                        // Vector Gold Folder Button
-                        if icon_button(
-                            ui,
-                            egui::vec2(36.0, 28.0),
-                            Some(SvgIcon::Folder),
-                            HIG_SYSTEM_YELLOW,
-                            "",
-                            HIG_LABEL_PRIMARY,
-                            HIG_BG_TERTIARY,
-                            HIG_BG_ELEVATED_HOVER,
-                            btn_border,
-                            7.0,
-                        )
-                        .on_hover_text("Open output folder")
-                        .clicked()
-                        {
-                            let _ = std::process::Command::new("xdg-open")
-                                .arg(&task.config.save_dir)
-                                .spawn();
-                        }
+                    // ============ COLUMN 2: one row, centered vertically against column 1 ============
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(right_w, left_h),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
 
-                        // Vector Pause / Resume Button
-                        if task.status.is_active() || task.status == TaskStatus::Queued {
-                            if icon_button(
+                            if ghost(ui, SvgIcon::Terminal, "Show log", task.show_raw_logs).clicked() {
+                                task.show_raw_logs = !task.show_raw_logs;
+                            }
+                            if ghost(ui, SvgIcon::Folder, "Open output folder", false).clicked() {
+                                let _ = std::process::Command::new("xdg-open")
+                                    .arg(&task.config.save_dir)
+                                    .spawn();
+                            }
+                            if ghost(
                                 ui,
-                                egui::vec2(78.0, 28.0),
-                                Some(SvgIcon::Pause),
-                                HIG_LABEL_PRIMARY,
-                                "Pause",
-                                HIG_LABEL_PRIMARY,
-                                HIG_BG_TERTIARY,
-                                HIG_BG_ELEVATED_HOVER,
-                                btn_border,
-                                7.0,
+                                SvgIcon::Close,
+                                if task.status.is_terminal() { "Remove from queue" } else { "Cancel & remove" },
+                                false,
                             )
                             .clicked()
                             {
-                                cancel_id = Some(task.id);
+                                if !task.status.is_terminal() {
+                                    cancel_id = Some(task.id);
+                                }
+                                remove_id = Some(task.id);
                             }
-                        } else if task.status != TaskStatus::Completed {
-                            if icon_button(
-                                ui,
-                                egui::vec2(84.0, 28.0),
-                                Some(SvgIcon::Play),
-                                HIG_SYSTEM_GREEN,
-                                "Resume",
-                                HIG_LABEL_PRIMARY,
-                                HIG_BG_TERTIARY,
-                                HIG_BG_ELEVATED_HOVER,
-                                btn_border,
-                                7.0,
+
+                            // primary slot (always 36 wide so the column never shifts)
+                            if task.status == TaskStatus::Completed {
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(36.0, 32.0),
+                                    egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+                                    |ui| inline_icon(ui, SvgIcon::Check, 18.0, HIG_SYSTEM_GREEN),
+                                );
+                            } else if running || task.status == TaskStatus::Queued {
+                                if icon_button(
+                                    ui, egui::vec2(36.0, 32.0), Some(SvgIcon::Pause),
+                                    HIG_LABEL_PRIMARY, "", HIG_LABEL_PRIMARY,
+                                    HIG_BG_TERTIARY, HIG_BG_ELEVATED_HOVER,
+                                    egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT), 7.0,
+                                )
+                                .on_hover_text("Pause")
+                                .clicked()
+                                {
+                                    cancel_id = Some(task.id);
+                                }
+                            } else if icon_button(
+                                ui, egui::vec2(36.0, 32.0), Some(SvgIcon::Play),
+                                HIG_SYSTEM_GREEN, "", HIG_LABEL_PRIMARY,
+                                HIG_BG_TERTIARY, HIG_BG_ELEVATED_HOVER,
+                                egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT), 7.0,
                             )
+                            .on_hover_text(if failed { "Retry" } else { "Resume" })
                             .clicked()
                             {
                                 retry_id = Some(task.id);
                             }
-                        }
-                    });
-                });
-
-                ui.add_space(4.0);
-
-                // Card Row 2: Pill badges -> [yt-dlp] [240p] [Downloading]
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    Self::pill_badge(
-                        ui,
-                        task.config.engine.short_label(),
-                        HIG_BG_TERTIARY,
-                        HIG_LABEL_SECONDARY,
-                    );
-                    Self::pill_badge(
-                        ui,
-                        &task.config.quality.label(),
-                        HIG_BG_TERTIARY,
-                        HIG_LABEL_SECONDARY,
-                    );
-
-                    let (st_bg, st_fg, st_label) = match &task.status {
-                        TaskStatus::Queued => {
-                            (HIG_BG_TERTIARY, HIG_LABEL_SECONDARY, "Queued".to_string())
-                        }
-                        TaskStatus::Starting => {
-                            (HIG_PILL_BLUE_BG, HIG_PILL_BLUE_FG, "Starting".to_string())
-                        }
-                        TaskStatus::Downloading => (
-                            HIG_PILL_BLUE_BG,
-                            HIG_PILL_BLUE_FG,
-                            "Downloading".to_string(),
-                        ),
-                        TaskStatus::Merging => {
-                            (HIG_PILL_BLUE_BG, HIG_PILL_BLUE_FG, "Merging".to_string())
-                        }
-                        TaskStatus::Completed => {
-                            (HIG_PILL_GREEN_BG, HIG_PILL_GREEN_FG, "Completed".to_string())
-                        }
-                        TaskStatus::Failed(err) => (
-                            egui::Color32::from_rgb(60, 20, 24),
-                            HIG_SYSTEM_RED,
-                            format!("Failed: {}", err),
-                        ),
-                        TaskStatus::Cancelled => {
-                            (HIG_BG_TERTIARY, HIG_LABEL_SECONDARY, "Paused".to_string())
-                        }
-                    };
-                    Self::pill_badge(ui, &st_label, st_bg, st_fg);
-                });
-
-                ui.add_space(6.0);
-
-                // Card Row 3: Slim rounded progress bar with centered percentage
-                let pct_text = format!("{:.1}%", task.progress * 100.0);
-                ui.add(
-                    egui::ProgressBar::new(task.progress)
-                        .desired_height(16.0)
-                        .rounding(egui::Rounding::same(8.0))
-                        .fill(if task.status == TaskStatus::Completed {
-                            HIG_SYSTEM_GREEN
-                        } else {
-                            HIG_SYSTEM_BLUE
-                        })
-                        .text(egui::RichText::new(pct_text).size(11.0).strong()),
-                );
-
-                ui.add_space(5.0);
-
-                // Card Row 4: Telemetry footer with Vector Bolt & Vector Clock icons
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 5.0;
-                    inline_icon(ui, SvgIcon::Bolt, 13.0, HIG_LABEL_SECONDARY);
-                    ui.label(
-                        egui::RichText::new(&task.speed)
-                            .monospace()
-                            .size(12.0)
-                            .color(HIG_LABEL_SECONDARY),
-                    );
-                    ui.add_space(8.0);
-                    inline_icon(ui, SvgIcon::Clock, 13.0, HIG_LABEL_SECONDARY);
-                    ui.label(
-                        egui::RichText::new(&task.eta)
-                            .monospace()
-                            .size(12.0)
-                            .color(HIG_LABEL_SECONDARY),
-                    );
-                    ui.add_space(6.0);
-                    ui.label(egui::RichText::new("|").color(HIG_SEPARATOR));
-                    ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(&task.config.url)
-                            .monospace()
-                            .size(12.0)
-                            .color(HIG_LABEL_SECONDARY),
+                        },
                     );
                 });
 
-                ui.add_space(2.0);
-
-                // Card Row 5: Minimalist Vector Chevron + `Log` disclosure toggle
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    let chev = if task.show_raw_logs {
-                        SvgIcon::ChevronDown
-                    } else {
-                        SvgIcon::ChevronRight
-                    };
-                    inline_icon(ui, chev, 11.0, HIG_LABEL_SECONDARY);
-                    let log_toggle_text = if task.show_raw_logs {
-                        format!("Log ({})", task.logs.len())
-                    } else {
-                        "Log".to_string()
-                    };
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new(log_toggle_text)
-                                    .size(12.0)
-                                    .color(HIG_LABEL_SECONDARY),
-                            )
-                            .frame(false),
-                        )
-                        .clicked()
-                    {
-                        task.show_raw_logs = !task.show_raw_logs;
-                    }
-                });
-
+                // ================= log panel (opens under the header) =================
                 if task.show_raw_logs {
+                    ui.add_space(8.0);
+                    ui.separator();
                     ui.add_space(4.0);
-                    egui::Frame::none()
-                        .fill(HIG_BG_INPUT_WELL)
-                        .stroke(egui::Stroke::new(1.0_f32, HIG_SEPARATOR))
-                        .rounding(egui::Rounding::same(8.0))
-                        .inner_margin(egui::Margin::same(8.0))
+                    egui::ScrollArea::vertical()
+                        .id_salt(("task_raw_logs", task.id))
+                        .max_height(150.0)
+                        .auto_shrink([false, true])
+                        .stick_to_bottom(true)
                         .show(ui, |ui| {
-                            egui::ScrollArea::vertical()
-                                .id_salt(("task_raw_logs", task.id))
-                                .max_height(140.0)
-                                .auto_shrink([false, true])
-                                .stick_to_bottom(true)
-                                .show(ui, |ui| {
-                                    if task.logs.is_empty() {
-                                        ui.weak("Waiting for output...");
-                                    } else {
-                                        for line in &task.logs {
-                                            ui.add(
-                                                egui::Label::new(
-                                                    egui::RichText::new(line)
-                                                        .monospace()
-                                                        .size(11.5)
-                                                        .color(HIG_LABEL_SECONDARY),
-                                                )
-                                                .wrap(),
-                                            );
-                                        }
-                                    }
-                                });
+                            if task.logs.is_empty() {
+                                ui.weak("Waiting for output...");
+                            } else {
+                                for line in &task.logs {
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(line)
+                                                .monospace().size(12.0).color(HIG_LABEL_SECONDARY),
+                                        )
+                                        .wrap(),
+                                    );
+                                }
+                            }
                         });
                 }
+
+                ui.add_space(4.0); // keeps content off the progress strip
             });
+
+            // ---- progress strip along the bottom edge (unchanged from before) ----
+            {
+                let inner = frame_resp.response.rect.shrink(1.0);
+                let rr = egui::Rounding::same(11.0);
+                let strip = egui::Rect::from_min_max(
+                    egui::pos2(inner.left(), inner.bottom() - 3.0),
+                    inner.right_bottom(),
+                );
+                let color = if task.status == TaskStatus::Completed { HIG_SYSTEM_GREEN }
+                            else if failed { HIG_SYSTEM_RED }
+                            else if task.status == TaskStatus::Cancelled { HIG_SYSTEM_YELLOW }
+                            else { HIG_SYSTEM_BLUE };
+                let painter = ui.painter();
+                painter.with_clip_rect(strip).rect_filled(inner, rr, HIG_BG_INPUT_WELL);
+                let fill_clip = egui::Rect::from_min_max(
+                    strip.min,
+                    egui::pos2(inner.left() + inner.width() * pct, strip.max.y),
+                );
+                painter.with_clip_rect(fill_clip).rect_filled(inner, rr, color);
+            }
 
             ui.add_space(8.0);
         }
