@@ -990,12 +990,19 @@ impl M3u8FrontendApp {
                 ui.add_space(2.0);
 
                 let mut remove_idx: Option<usize> = None;
+
+                let row_w = ui.available_width();
+                let spacing = ui.spacing().item_spacing.x;
+                let cb_w  = 22.0;   // square_checkbox width, adjust to match your widget
+                let key_w = (row_w * 0.22).clamp(125.0, 195.0);
+                let btn_w = 26.0;   // close button
+                let val_w = (row_w - cb_w - key_w - btn_w - spacing * 3.0).max(140.0);
+
                 for (idx, header) in self.draft.headers.iter_mut().enumerate() {
-                    let row_w = ui.available_width();
-                    let key_w = (row_w * 0.22).clamp(125.0, 195.0);
-                    let val_w = (row_w - key_w - 64.0).max(140.0);
 
                     ui.horizontal(|ui| {
+                        ui.set_width(row_w);
+
                         Self::square_checkbox(ui, &mut header.enabled, "");
                         Self::rounded_input(ui, key_w, 30.0, &mut header.key, "Header");
                         Self::rounded_input(ui, val_w, 30.0, &mut header.value, "Value");
