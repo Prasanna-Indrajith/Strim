@@ -3,10 +3,18 @@ use crate::config::AppSettings;
 use crate::engine::{spawn_queue_engine, ManagerCommand, TaskEvent};
 use crate::icons::{icon_button, inline_icon, paint_svg_icon, SvgIcon};
 use crate::model::{
-    is_binary_available, DownloadConfig, DownloadTask, DownloaderEngine, FetchedMediaInfo,
-    HeaderEntry, MuxFormat, ProxyMode, TaskStatus, VideoQuality,
+    DownloadConfig, DownloadTask, DownloaderEngine, FetchedMediaInfo, HeaderEntry, MuxFormat,
+    ProxyMode, TaskStatus, VideoQuality,
+};
+use crate::tools::{
+    check_download_prerequisites, ffmpeg_install_instructions, is_newer_version, now_unix_secs,
+    release_spec, run_checks, spawn_check_update, spawn_install_tool,
+    ytdlp_explicit_js_runtime_arg, Arch, BlockingIssue, DepState, DoctorReport, FixAction,
+    ReleaseInfo, ResolvedBinary, Tool, UpdateEvent,
 };
 use eframe::egui;
+use std::collections::HashMap;
+use std::sync::mpsc as std_mpsc;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
@@ -43,11 +51,24 @@ const HIG_PILL_GREEN_FG: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
 const HIG_LABEL_PRIMARY: egui::Color32 = egui::Color32::from_rgb(245, 245, 247); // Primary label
 const HIG_LABEL_SECONDARY: egui::Color32 = egui::Color32::from_rgb(152, 152, 157); // #98989D
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActiveView {
+    Downloads,
+    SettingsTools,
+}
+
+#[derive(Debug, Clone)]
+pub struct ToolInstallProgress {
+    pub stage: String,
+    pub fraction: f32,
+}
+
 pub struct M3u8FrontendApp {
     pub settings: AppSettings,
     pub draft: DownloadConfig,
     pub status_banner: Option<(String, bool)>,
     pub advanced_open: bool,
+    pub active_view: ActiveView,
 
     // Fetched Video Info preview state
     pub is_fetching_info: bool,
@@ -56,9 +77,23 @@ pub struct M3u8FrontendApp {
     // Unified Queue state
     pub tasks: Vec<DownloadTask>,
 
+    // Phase 2: Tools, Doctor, Updater & First-Run Setup state
+    pub doctor_report: Option<DoctorReport>,
+    pub is_running_doctor: bool,
+    pub available_updates: HashMap<Tool, ReleaseInfo>,
+    pub tool_progress: HashMap<Tool, ToolInstallProgress>,
+    pub pending_consent_tool: Option<Tool>,
+    pub first_run_install_deno: bool,
+    pub first_run_error: Option<String>,
+    pub update_checks_started: bool,
+
     // Async communication channels
     cmd_tx: mpsc::UnboundedSender<ManagerCommand>,
     evt_rx: mpsc::UnboundedReceiver<TaskEvent>,
+    doctor_tx: std_mpsc::Sender<DoctorReport>,
+    doctor_rx: std_mpsc::Receiver<DoctorReport>,
+    update_tx: std_mpsc::Sender<UpdateEvent>,
+    update_rx: std_mpsc::Receiver<UpdateEvent>,
 }
 
 impl M3u8FrontendApp {
@@ -74,17 +109,241 @@ impl M3u8FrontendApp {
         let (cmd_tx, evt_rx) = spawn_queue_engine(cc.egui_ctx.clone());
         let _ = cmd_tx.send(ManagerCommand::SetMaxConcurrent(settings.max_concurrent));
 
-        Self {
+        let (doctor_tx, doctor_rx) = std_mpsc::channel();
+        let (update_tx, update_rx) = std_mpsc::channel();
+
+        let mut app = Self {
             settings,
             draft,
             status_banner: None,
             advanced_open: false,
+            active_view: ActiveView::Downloads,
             is_fetching_info: false,
             fetched_info: None,
             tasks: Vec::new(),
+            doctor_report: None,
+            is_running_doctor: false,
+            available_updates: HashMap::new(),
+            tool_progress: HashMap::new(),
+            pending_consent_tool: None,
+            first_run_install_deno: true,
+            first_run_error: None,
+            update_checks_started: false,
             cmd_tx,
             evt_rx,
+            doctor_tx,
+            doctor_rx,
+            update_tx,
+            update_rx,
+        };
+
+        app.trigger_doctor_check(&cc.egui_ctx);
+        app
+    }
+
+    fn trigger_doctor_check(&mut self, ctx: &egui::Context) {
+        self.is_running_doctor = true;
+        let settings = self.settings.clone();
+        let tx = self.doctor_tx.clone();
+        let ctx_clone = ctx.clone();
+        std::thread::spawn(move || {
+            let report = run_checks(&settings);
+            let _ = tx.send(report);
+            ctx_clone.request_repaint();
+        });
+    }
+
+    fn trigger_auto_update_checks(&mut self, ctx: &egui::Context) {
+        let now = now_unix_secs();
+        const ONE_DAY_SECS: i64 = 24 * 60 * 60;
+
+        for tool in [Tool::YtDlp, Tool::M3u8Dl, Tool::JsRuntime] {
+            let ts = self.settings.tool_settings(tool);
+            if !ts.auto_check_updates {
+                continue;
+            }
+            if let Some(last) = ts.last_update_check {
+                if now.saturating_sub(last) < ONE_DAY_SECS {
+                    continue;
+                }
+            }
+            // Only auto-check tools that are currently installed
+            let installed = self
+                .doctor_report
+                .as_ref()
+                .and_then(|r| resolved_for_tool(r, tool))
+                .is_some_and(|b| b.runnable);
+            if installed {
+                self.settings.tool_settings_mut(tool).last_update_check = Some(now);
+                let _ = self.settings.save();
+                spawn_check_update(tool, self.update_tx.clone(), ctx.clone());
+            }
         }
+    }
+
+    fn start_tool_install(&mut self, ctx: &egui::Context, tool: Tool) {
+        if self.tool_progress.contains_key(&tool) {
+            return;
+        }
+        // Check if checksum is published; if not, require explicit consent first unless already consented
+        let has_checksum = Arch::current()
+            .and_then(|a| release_spec(tool, std::env::consts::OS, a))
+            .and_then(|s| s.checksum_asset)
+            .is_some();
+
+        if !has_checksum && self.pending_consent_tool != Some(tool) {
+            self.pending_consent_tool = Some(tool);
+            return;
+        }
+        self.pending_consent_tool = None;
+        self.first_run_error = None;
+        self.tool_progress.insert(
+            tool,
+            ToolInstallProgress {
+                stage: "Starting...".to_string(),
+                fraction: 0.02,
+            },
+        );
+        spawn_install_tool(tool, self.update_tx.clone(), ctx.clone());
+    }
+
+    fn force_start_tool_install(&mut self, ctx: &egui::Context, tool: Tool) {
+        if self.tool_progress.contains_key(&tool) {
+            return;
+        }
+        self.pending_consent_tool = None;
+        self.first_run_error = None;
+        self.tool_progress.insert(
+            tool,
+            ToolInstallProgress {
+                stage: "Starting...".to_string(),
+                fraction: 0.02,
+            },
+        );
+        spawn_install_tool(tool, self.update_tx.clone(), ctx.clone());
+    }
+
+    fn process_tool_events(&mut self, ctx: &egui::Context) {
+        while let Ok(report) = self.doctor_rx.try_recv() {
+            self.is_running_doctor = false;
+            self.doctor_report = Some(report);
+            if !self.update_checks_started {
+                self.update_checks_started = true;
+                self.trigger_auto_update_checks(ctx);
+            }
+        }
+
+        while let Ok(evt) = self.update_rx.try_recv() {
+            match evt {
+                UpdateEvent::CheckComplete { tool, result } => match result {
+                    Ok(info) => {
+                        let installed_ver = self
+                            .doctor_report
+                            .as_ref()
+                            .and_then(|r| resolved_for_tool(r, tool))
+                            .and_then(|b| b.version.clone());
+
+                        let is_newer = match installed_ver.as_deref() {
+                            Some(cur) => is_newer_version(cur, &info.version),
+                            None => true,
+                        };
+
+                        let dismissed = self
+                            .settings
+                            .tool_settings(tool)
+                            .dismissed_version
+                            .as_deref()
+                            == Some(info.version.as_str());
+
+                        if is_newer && !dismissed {
+                            self.available_updates.insert(tool, info);
+                        } else {
+                            self.available_updates.remove(&tool);
+                        }
+                    }
+                    Err(e) => {
+                        // Offline / rate-limit errors must not break downloads; surface quietly if in Settings
+                        if self.active_view == ActiveView::SettingsTools {
+                            self.status_banner =
+                                Some((format!("Update check failed: {}", e), true));
+                        }
+                    }
+                },
+                UpdateEvent::Progress {
+                    tool,
+                    stage,
+                    fraction,
+                } => {
+                    self.tool_progress
+                        .insert(tool, ToolInstallProgress { stage, fraction });
+                }
+                UpdateEvent::InstallComplete { tool, result } => {
+                    self.tool_progress.remove(&tool);
+                    match result {
+                        Ok(version) => {
+                            self.available_updates.remove(&tool);
+                            self.status_banner = Some((
+                                format!("Installed {} {}", tool.display_name(), version),
+                                false,
+                            ));
+                            self.trigger_doctor_check(ctx);
+                        }
+                        Err(err) => {
+                            self.first_run_error = Some(err.clone());
+                            self.status_banner = Some((
+                                format!("Failed to install {}: {}", tool.display_name(), err),
+                                true,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn apply_fix_action(&mut self, ctx: &egui::Context, ui: &egui::Ui, action: FixAction) {
+        match action {
+            FixAction::Install(tool) => {
+                self.start_tool_install(ctx, tool);
+            }
+            FixAction::Browse(tool) => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title(&format!("Select {} executable", tool.display_name()))
+                    .pick_file()
+                {
+                    self.settings.tool_settings_mut(tool).custom_path = Some(path);
+                    let _ = self.settings.save();
+                    self.trigger_doctor_check(ctx);
+                }
+            }
+            FixAction::CopyFfmpegInstall => {
+                ui.output_mut(|o| o.copied_text = ffmpeg_install_instructions().to_string());
+                self.status_banner = Some((
+                    "Copied ffmpeg install commands to clipboard.".to_string(),
+                    false,
+                ));
+            }
+            FixAction::OpenDocs(url) => {
+                let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+            }
+        }
+    }
+
+    fn current_blocking_issue(&self) -> Option<BlockingIssue> {
+        let report = self.doctor_report.as_ref()?;
+        check_download_prerequisites(report, self.draft.engine, &self.draft.url)
+    }
+
+    fn should_show_first_run_setup(&self) -> bool {
+        if self.settings.first_run_skipped {
+            return false;
+        }
+        let Some(report) = &self.doctor_report else {
+            return false;
+        };
+        let ytdlp_ok = report.ytdlp.as_ref().is_some_and(|r| r.runnable);
+        let m3u8_ok = report.m3u8dl.as_ref().is_some_and(|r| r.runnable);
+        !ytdlp_ok || !m3u8_ok
     }
 
     fn configure_theme(ctx: &egui::Context) {
@@ -380,13 +639,25 @@ impl M3u8FrontendApp {
         self.is_fetching_info = true;
         self.fetched_info = None;
 
+        let mut cfg = self.draft.clone();
+        cfg.explicit_js_runtime = self
+            .doctor_report
+            .as_ref()
+            .and_then(|r| r.js_runtime.as_ref())
+            .and_then(ytdlp_explicit_js_runtime_arg);
+
         let _ = self.cmd_tx.send(ManagerCommand::FetchInfo {
             ytdlp_path: self.settings.active_binary_for(DownloaderEngine::YtDlp),
-            config: self.draft.clone(),
+            config: cfg,
         });
     }
 
     fn enqueue_current_draft(&mut self) {
+        if let Some(issue) = self.current_blocking_issue() {
+            self.status_banner = Some((issue.message, true));
+            return;
+        }
+
         let trimmed_url = self.draft.url.trim().to_string();
         if trimmed_url.is_empty() {
             self.status_banner =
@@ -418,6 +689,11 @@ impl M3u8FrontendApp {
 
         let mut task_config = self.draft.clone();
         task_config.url = task_config.url.trim().to_string();
+        task_config.explicit_js_runtime = self
+            .doctor_report
+            .as_ref()
+            .and_then(|r| r.js_runtime.as_ref())
+            .and_then(ytdlp_explicit_js_runtime_arg);
 
         let binary_path = self.settings.active_binary_for(task_config.engine);
 
@@ -508,10 +784,10 @@ impl M3u8FrontendApp {
 
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            // Vector Download Icon + "Downloader" Brand Title
+            // Vector Download Icon + Brand Title from Cargo.toml
             inline_icon(ui, SvgIcon::Download, 16.0, HIG_SYSTEM_BLUE);
             ui.label(
-                egui::RichText::new("Downloader")
+                egui::RichText::new(env!("CARGO_PKG_NAME"))
                     .strong()
                     .size(16.0)
                     .color(HIG_LABEL_PRIMARY),
@@ -520,7 +796,8 @@ impl M3u8FrontendApp {
 
             // Engine Switcher: Apple systemBlue active pill vs secondary button
             for eng in [DownloaderEngine::YtDlp, DownloaderEngine::Nm3u8dlRe] {
-                let selected = self.draft.engine == eng;
+                let selected =
+                    self.active_view == ActiveView::Downloads && self.draft.engine == eng;
                 let btn = egui::Button::new(
                     egui::RichText::new(eng.short_label())
                         .size(13.0)
@@ -544,24 +821,62 @@ impl M3u8FrontendApp {
                 .rounding(egui::Rounding::same(7.0));
 
                 if ui.add(btn).on_hover_text(eng.label()).clicked() {
+                    self.active_view = ActiveView::Downloads;
                     self.draft.engine = eng;
                     self.settings.preferred_engine = eng;
                     let _ = self.settings.save();
                 }
             }
 
-            let active_bin = self.settings.active_binary_for(self.draft.engine);
-            if !is_binary_available(&active_bin) {
-                ui.colored_label(HIG_SYSTEM_RED, "Binary missing");
-                if ui.small_button("Locate...").clicked() {
-                    if let Some(path) = rfd::FileDialog::new().pick_file() {
-                        match self.draft.engine {
-                            DownloaderEngine::YtDlp => self.settings.ytdlp_binary_path = path,
-                            DownloaderEngine::Nm3u8dlRe => self.settings.binary_path = path,
-                        }
-                        let _ = self.settings.save();
-                    }
-                }
+            // Settings / Tools tab button with subtle status dot
+            let tools_selected = self.active_view == ActiveView::SettingsTools;
+            let has_missing_core = self.doctor_report.as_ref().is_some_and(|r| {
+                r.ffmpeg.as_ref().is_none_or(|b| !b.runnable)
+                    || r.ytdlp.as_ref().is_none_or(|b| !b.runnable)
+                    || r.m3u8dl.as_ref().is_none_or(|b| !b.runnable)
+            });
+            let has_updates = !self.available_updates.is_empty();
+            let tools_label = if has_updates {
+                format!("Tools ({})", self.available_updates.len())
+            } else {
+                "Tools".to_string()
+            };
+            let tools_btn = egui::Button::new(
+                egui::RichText::new(tools_label)
+                    .size(13.0)
+                    .strong()
+                    .color(if tools_selected {
+                        egui::Color32::WHITE
+                    } else if has_missing_core {
+                        HIG_SYSTEM_RED
+                    } else if has_updates {
+                        HIG_SYSTEM_YELLOW
+                    } else {
+                        HIG_LABEL_SECONDARY
+                    }),
+            )
+            .fill(if tools_selected {
+                HIG_SYSTEM_BLUE
+            } else {
+                egui::Color32::TRANSPARENT
+            })
+            .stroke(if tools_selected {
+                egui::Stroke::NONE
+            } else {
+                egui::Stroke::new(1.0_f32, HIG_SEPARATOR)
+            })
+            .rounding(egui::Rounding::same(7.0));
+
+            if ui
+                .add(tools_btn)
+                .on_hover_text("Manage binaries, dependencies, and updates")
+                .clicked()
+            {
+                self.active_view = if tools_selected {
+                    ActiveView::Downloads
+                } else {
+                    ActiveView::SettingsTools
+                };
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -652,7 +967,9 @@ impl M3u8FrontendApp {
         });
     }
 
-    fn render_new_task_panel(&mut self, ui: &mut egui::Ui) {
+    fn render_new_task_panel(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let blocking_issue = self.current_blocking_issue();
+
         Self::card_frame().show(ui, |ui| {
             let avail_w = ui.available_width();
 
@@ -680,7 +997,10 @@ impl M3u8FrontendApp {
                     self.trigger_fetch_info();
                 }
 
-                if url_res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if url_res.lost_focus()
+                    && ui.input(|i| i.key_pressed(egui::Key::Enter))
+                    && blocking_issue.is_none()
+                {
                     self.enqueue_current_draft();
                 }
 
@@ -709,23 +1029,70 @@ impl M3u8FrontendApp {
                     }
                 });
 
-                if icon_button(
-                    ui,
-                    egui::vec2(download_btn_w, 34.0),
-                    Some(SvgIcon::Download),
-                    egui::Color32::WHITE,
-                    "Download",
-                    egui::Color32::WHITE,
-                    HIG_SYSTEM_BLUE,
-                    HIG_SYSTEM_BLUE_HOVER,
-                    egui::Stroke::NONE,
-                    8.0,
-                )
-                .clicked()
-                {
-                    self.enqueue_current_draft();
-                }
+                let dl_enabled = blocking_issue.is_none();
+                ui.add_enabled_ui(dl_enabled, |ui| {
+                    let (bg, hover) = if dl_enabled {
+                        (HIG_SYSTEM_BLUE, HIG_SYSTEM_BLUE_HOVER)
+                    } else {
+                        (HIG_BG_TERTIARY, HIG_BG_TERTIARY)
+                    };
+                    let fg = if dl_enabled {
+                        egui::Color32::WHITE
+                    } else {
+                        HIG_LABEL_SECONDARY
+                    };
+                    if icon_button(
+                        ui,
+                        egui::vec2(download_btn_w, 34.0),
+                        Some(SvgIcon::Download),
+                        fg,
+                        "Download",
+                        fg,
+                        bg,
+                        hover,
+                        egui::Stroke::NONE,
+                        8.0,
+                    )
+                    .clicked()
+                    {
+                        self.enqueue_current_draft();
+                    }
+                });
             });
+
+            // Pre-download dependency warning + inline fix button
+            if let Some(issue) = blocking_issue {
+                ui.add_space(6.0);
+                let fix_action = issue.fix.clone();
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(HIG_SYSTEM_RED, issue.message);
+                    let btn_label = match &fix_action {
+                        FixAction::Install(Tool::JsRuntime) => "Install Deno",
+                        FixAction::Install(Tool::YtDlp) => "Install yt-dlp",
+                        FixAction::Install(Tool::M3u8Dl) => "Install N_m3u8DL-RE",
+                        FixAction::Install(_) => "Install",
+                        FixAction::CopyFfmpegInstall => "Copy install command",
+                        FixAction::Browse(_) => "Browse…",
+                        FixAction::OpenDocs(_) => "Docs",
+                    };
+                    if icon_button(
+                        ui,
+                        egui::vec2(142.0, 26.0),
+                        None,
+                        HIG_LABEL_PRIMARY,
+                        btn_label,
+                        egui::Color32::WHITE,
+                        HIG_SYSTEM_BLUE,
+                        HIG_SYSTEM_BLUE_HOVER,
+                        egui::Stroke::NONE,
+                        6.0,
+                    )
+                    .clicked()
+                    {
+                        self.apply_fix_action(ctx, ui, fix_action);
+                    }
+                });
+            }
 
             // Optional Fetched Resolutions quick-bar
             if let Some(info) = self.fetched_info.clone() {
@@ -990,8 +1357,6 @@ impl M3u8FrontendApp {
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let bin = self.settings.active_binary_for(self.draft.engine);
-                        let preview = format_shell_preview(&bin, &self.draft);
                         if icon_button(
                             ui,
                             egui::vec2(88.0, 26.0),
@@ -1007,6 +1372,8 @@ impl M3u8FrontendApp {
                         .on_hover_text("Copy generated command line")
                         .clicked()
                         {
+                            let bin = self.settings.active_binary_for(self.draft.engine);
+                            let preview = format_shell_preview(&bin, &self.draft);
                             ui.output_mut(|o| o.copied_text = preview);
                         }
                     });
@@ -1398,6 +1765,595 @@ impl M3u8FrontendApp {
             self.tasks.retain(|t| t.id != id);
         }
     }
+
+    fn render_update_and_consent_banners(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        // Explicit consent banner when a tool release has no published SHA-256 checksum
+        if let Some(tool) = self.pending_consent_tool {
+            Self::card_frame()
+                .stroke(egui::Stroke::new(1.0_f32, HIG_SYSTEM_YELLOW))
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(
+                            HIG_SYSTEM_YELLOW,
+                            format!(
+                                "{} does not publish a SHA-256 checksum file on GitHub. Continue downloading over HTTPS?",
+                                tool.display_name()
+                            ),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if icon_button(
+                                ui,
+                                egui::vec2(76.0, 26.0),
+                                None,
+                                HIG_LABEL_PRIMARY,
+                                "Cancel",
+                                HIG_LABEL_PRIMARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                                6.0,
+                            )
+                            .clicked()
+                            {
+                                self.pending_consent_tool = None;
+                            }
+                            if icon_button(
+                                ui,
+                                egui::vec2(124.0, 26.0),
+                                None,
+                                egui::Color32::WHITE,
+                                "Download anyway",
+                                egui::Color32::WHITE,
+                                HIG_SYSTEM_BLUE,
+                                HIG_SYSTEM_BLUE_HOVER,
+                                egui::Stroke::NONE,
+                                6.0,
+                            )
+                            .clicked()
+                            {
+                                self.force_start_tool_install(ctx, tool);
+                            }
+                        });
+                    });
+                });
+            ui.add_space(10.0);
+        }
+
+        // Inline progress bar for any active tool installation
+        let active_progress: Vec<(Tool, ToolInstallProgress)> = self
+            .tool_progress
+            .iter()
+            .map(|(&t, p)| (t, p.clone()))
+            .collect();
+        for (tool, prog) in active_progress {
+            Self::card_frame().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!("{}: {}", tool.display_name(), prog.stage))
+                            .size(12.5)
+                            .color(HIG_LABEL_PRIMARY),
+                    );
+                });
+                ui.add_space(4.0);
+                ui.add(
+                    egui::ProgressBar::new(prog.fraction)
+                        .desired_height(6.0)
+                        .rounding(egui::Rounding::same(3.0))
+                        .fill(HIG_SYSTEM_BLUE),
+                );
+            });
+            ui.add_space(10.0);
+        }
+
+        // Non-modal update banner (top of main panel)
+        let updates: Vec<(Tool, ReleaseInfo)> = self
+            .available_updates
+            .iter()
+            .filter(|(t, _)| !self.tool_progress.contains_key(t))
+            .map(|(&t, r)| (t, r.clone()))
+            .collect();
+
+        for (tool, info) in updates {
+            Self::card_frame()
+                .stroke(egui::Stroke::new(1.0_f32, HIG_SYSTEM_BLUE))
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "{} {} is available",
+                                tool.display_name(),
+                                info.version
+                            ))
+                            .strong()
+                            .color(HIG_LABEL_PRIMARY),
+                        );
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if icon_button(
+                                ui,
+                                egui::vec2(64.0, 26.0),
+                                None,
+                                HIG_LABEL_SECONDARY,
+                                "Later",
+                                HIG_LABEL_SECONDARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                                6.0,
+                            )
+                            .on_hover_text("Suppress this update notice for 24h")
+                            .clicked()
+                            {
+                                let ts = self.settings.tool_settings_mut(tool);
+                                ts.dismissed_version = Some(info.version.clone());
+                                ts.last_update_check = Some(now_unix_secs());
+                                let _ = self.settings.save();
+                                self.available_updates.remove(&tool);
+                            }
+
+                            if icon_button(
+                                ui,
+                                egui::vec2(76.0, 26.0),
+                                Some(SvgIcon::Download),
+                                egui::Color32::WHITE,
+                                "Update",
+                                egui::Color32::WHITE,
+                                HIG_SYSTEM_BLUE,
+                                HIG_SYSTEM_BLUE_HOVER,
+                                egui::Stroke::NONE,
+                                6.0,
+                            )
+                            .clicked()
+                            {
+                                self.start_tool_install(ctx, tool);
+                            }
+                        });
+                    });
+                });
+            ui.add_space(10.0);
+        }
+    }
+
+    fn render_first_run_setup_panel(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let Some(report) = self.doctor_report.clone() else {
+            return;
+        };
+
+        let ytdlp_missing = report.ytdlp.as_ref().is_none_or(|r| !r.runnable);
+        let m3u8_missing = report.m3u8dl.as_ref().is_none_or(|r| !r.runnable);
+        let deno_missing = report.js_runtime.as_ref().is_none_or(|r| !r.runnable);
+        let ffmpeg_missing = report.ffmpeg.as_ref().is_none_or(|r| !r.runnable);
+        let arch = Arch::current();
+
+        Self::card_frame()
+            .stroke(egui::Stroke::new(1.0_f32, HIG_SYSTEM_BLUE))
+            .show(ui, |ui| {
+                ui.label(
+                    egui::RichText::new("First-Run Tool Setup")
+                        .strong()
+                        .size(16.0)
+                        .color(HIG_LABEL_PRIMARY),
+                );
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(
+                        "No tool binaries are bundled with this app. Download the missing tools below into your app data folder, or skip to configure paths manually.",
+                    )
+                    .size(12.5)
+                    .color(HIG_LABEL_SECONDARY),
+                );
+                ui.add_space(8.0);
+
+                let describe = |tool: Tool| -> String {
+                    arch.and_then(|a| release_spec(tool, std::env::consts::OS, a))
+                        .map(|s| {
+                            format!(
+                                "{}  ({}  ·  github.com/{}/{})",
+                                tool.display_name(),
+                                s.approx_size,
+                                s.repo_owner,
+                                s.repo_name
+                            )
+                        })
+                        .unwrap_or_else(|| tool.display_name().to_string())
+                };
+
+                if ytdlp_missing {
+                    ui.horizontal(|ui| {
+                        inline_icon(ui, SvgIcon::Download, 13.0, HIG_SYSTEM_BLUE);
+                        ui.label(describe(Tool::YtDlp));
+                    });
+                }
+                if m3u8_missing {
+                    ui.horizontal(|ui| {
+                        inline_icon(ui, SvgIcon::Download, 13.0, HIG_SYSTEM_BLUE);
+                        ui.label(describe(Tool::M3u8Dl));
+                    });
+                }
+                if deno_missing {
+                    ui.add_space(2.0);
+                    Self::square_checkbox(
+                        ui,
+                        &mut self.first_run_install_deno,
+                        &format!("{} — optional, needed for YouTube", describe(Tool::JsRuntime)),
+                    );
+                }
+
+                if ffmpeg_missing {
+                    ui.add_space(6.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(
+                            HIG_SYSTEM_YELLOW,
+                            "ffmpeg is missing (detect-only, never downloaded):",
+                        );
+                        if ui.small_button("Copy install command").clicked() {
+                            ui.output_mut(|o| {
+                                o.copied_text = ffmpeg_install_instructions().to_string()
+                            });
+                        }
+                    });
+                    ui.label(
+                        egui::RichText::new(ffmpeg_install_instructions())
+                            .monospace()
+                            .size(11.5)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
+                }
+
+                if let Some(ref err) = self.first_run_error {
+                    ui.add_space(6.0);
+                    ui.colored_label(
+                        HIG_SYSTEM_RED,
+                        format!("Setup error (check internet connection): {}", err),
+                    );
+                }
+
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    let busy = !self.tool_progress.is_empty();
+                    ui.add_enabled_ui(!busy, |ui| {
+                        let dl_label = if self.first_run_error.is_some() {
+                            "Retry"
+                        } else {
+                            "Download"
+                        };
+                        if icon_button(
+                            ui,
+                            egui::vec2(118.0, 32.0),
+                            Some(SvgIcon::Download),
+                            egui::Color32::WHITE,
+                            dl_label,
+                            egui::Color32::WHITE,
+                            HIG_SYSTEM_BLUE,
+                            HIG_SYSTEM_BLUE_HOVER,
+                            egui::Stroke::NONE,
+                            7.0,
+                        )
+                        .clicked()
+                        {
+                            if ytdlp_missing {
+                                self.force_start_tool_install(ctx, Tool::YtDlp);
+                            }
+                            if m3u8_missing {
+                                self.force_start_tool_install(ctx, Tool::M3u8Dl);
+                            }
+                            if deno_missing && self.first_run_install_deno {
+                                self.force_start_tool_install(ctx, Tool::JsRuntime);
+                            }
+                        }
+                    });
+
+                    if icon_button(
+                        ui,
+                        egui::vec2(210.0, 32.0),
+                        None,
+                        HIG_LABEL_SECONDARY,
+                        "Skip (I'll set paths manually)",
+                        HIG_LABEL_SECONDARY,
+                        HIG_BG_TERTIARY,
+                        HIG_BG_ELEVATED_HOVER,
+                        egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                        7.0,
+                    )
+                    .clicked()
+                    {
+                        self.settings.first_run_skipped = true;
+                        let _ = self.settings.save();
+                        self.active_view = ActiveView::SettingsTools;
+                    }
+                });
+            });
+        ui.add_space(12.0);
+    }
+
+    fn render_settings_tools_panel(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("Settings  ·  Tools & Dependencies")
+                    .strong()
+                    .size(16.0)
+                    .color(HIG_LABEL_PRIMARY),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let recheck_label = if self.is_running_doctor {
+                    "Checking..."
+                } else {
+                    "Re-run doctor"
+                };
+                if icon_button(
+                    ui,
+                    egui::vec2(112.0, 28.0),
+                    Some(SvgIcon::Search),
+                    HIG_LABEL_PRIMARY,
+                    recheck_label,
+                    HIG_LABEL_PRIMARY,
+                    HIG_BG_TERTIARY,
+                    HIG_BG_ELEVATED_HOVER,
+                    egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT),
+                    7.0,
+                )
+                .clicked()
+                {
+                    self.trigger_doctor_check(ctx);
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+
+        let report = self.doctor_report.clone();
+
+        // Tool cards: yt-dlp, N_m3u8DL-RE, Deno (JS Runtime), ffmpeg
+        for tool in [Tool::YtDlp, Tool::M3u8Dl, Tool::JsRuntime, Tool::Ffmpeg] {
+            let resolved = report.as_ref().and_then(|r| resolved_for_tool(r, tool));
+            let update_avail = self.available_updates.get(&tool).cloned();
+            let installing = self.tool_progress.get(&tool).cloned();
+
+            let (dot_color, version_str, source_label, path_str) = match &resolved {
+                Some(r) if r.runnable => {
+                    let dot = if update_avail.is_some() {
+                        HIG_SYSTEM_YELLOW
+                    } else {
+                        HIG_SYSTEM_GREEN
+                    };
+                    (
+                        dot,
+                        r.version
+                            .clone()
+                            .unwrap_or_else(|| "installed".to_string()),
+                        Some(r.source.label()),
+                        r.path.to_string_lossy().to_string(),
+                    )
+                }
+                Some(r) => (
+                    HIG_SYSTEM_RED,
+                    "Broken (--version failed)".to_string(),
+                    Some(r.source.label()),
+                    r.path.to_string_lossy().to_string(),
+                ),
+                None => (
+                    HIG_SYSTEM_RED,
+                    "Not found".to_string(),
+                    None,
+                    "—".to_string(),
+                ),
+            };
+
+            Self::card_frame().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    // Status dot
+                    let (dot_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                    ui.painter().circle_filled(dot_rect.center(), 4.5, dot_color);
+
+                    ui.label(
+                        egui::RichText::new(tool.display_name())
+                            .strong()
+                            .size(14.5)
+                            .color(HIG_LABEL_PRIMARY),
+                    );
+                    ui.label(
+                        egui::RichText::new(&version_str)
+                            .monospace()
+                            .size(12.0)
+                            .color(HIG_LABEL_SECONDARY),
+                    );
+                    if let Some(src) = source_label {
+                        Self::pill_badge(ui, src, HIG_BG_TERTIARY, HIG_LABEL_SECONDARY);
+                    }
+                    if let Some(ref upd) = update_avail {
+                        Self::pill_badge(
+                            ui,
+                            &format!("Update: {}", upd.version),
+                            HIG_PILL_BLUE_BG,
+                            HIG_PILL_BLUE_FG,
+                        );
+                    }
+
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let border = egui::Stroke::new(1.0_f32, HIG_BORDER_INPUT);
+                        let has_custom = self.settings.tool_settings(tool).custom_path.is_some();
+
+                        if has_custom
+                            && icon_button(
+                                ui,
+                                egui::vec2(114.0, 26.0),
+                                None,
+                                HIG_LABEL_SECONDARY,
+                                "Reset to default",
+                                HIG_LABEL_SECONDARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                border,
+                                6.0,
+                            )
+                            .clicked()
+                        {
+                            self.settings.tool_settings_mut(tool).custom_path = None;
+                            let _ = self.settings.save();
+                            self.trigger_doctor_check(ctx);
+                        }
+
+                        if tool.is_downloadable() && installing.is_none() {
+                            if update_avail.is_some() || resolved.is_none() {
+                                let label = if resolved.is_none() {
+                                    "Install"
+                                } else {
+                                    "Update"
+                                };
+                                if icon_button(
+                                    ui,
+                                    egui::vec2(76.0, 26.0),
+                                    Some(SvgIcon::Download),
+                                    egui::Color32::WHITE,
+                                    label,
+                                    egui::Color32::WHITE,
+                                    HIG_SYSTEM_BLUE,
+                                    HIG_SYSTEM_BLUE_HOVER,
+                                    egui::Stroke::NONE,
+                                    6.0,
+                                )
+                                .clicked()
+                                {
+                                    self.start_tool_install(ctx, tool);
+                                }
+                            } else if icon_button(
+                                ui,
+                                egui::vec2(124.0, 26.0),
+                                None,
+                                HIG_LABEL_PRIMARY,
+                                "Check for updates",
+                                HIG_LABEL_PRIMARY,
+                                HIG_BG_TERTIARY,
+                                HIG_BG_ELEVATED_HOVER,
+                                border,
+                                6.0,
+                            )
+                            .clicked()
+                            {
+                                self.settings.tool_settings_mut(tool).last_update_check =
+                                    Some(now_unix_secs());
+                                self.settings.tool_settings_mut(tool).dismissed_version = None;
+                                let _ = self.settings.save();
+                                spawn_check_update(tool, self.update_tx.clone(), ctx.clone());
+                            }
+                        }
+
+                        if icon_button(
+                            ui,
+                            egui::vec2(82.0, 26.0),
+                            Some(SvgIcon::Folder),
+                            HIG_SYSTEM_YELLOW,
+                            "Browse…",
+                            HIG_LABEL_PRIMARY,
+                            HIG_BG_TERTIARY,
+                            HIG_BG_ELEVATED_HOVER,
+                            border,
+                            6.0,
+                        )
+                        .clicked()
+                        {
+                            self.apply_fix_action(ctx, ui, FixAction::Browse(tool));
+                        }
+                    });
+                });
+
+                ui.add_space(4.0);
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&path_str)
+                            .monospace()
+                            .size(11.5)
+                            .color(HIG_LABEL_SECONDARY),
+                    )
+                    .truncate(),
+                )
+                .on_hover_text(&path_str);
+
+                if let Some(prog) = installing {
+                    ui.add_space(4.0);
+                    ui.label(
+                        egui::RichText::new(&prog.stage)
+                            .size(11.5)
+                            .color(HIG_PILL_BLUE_FG),
+                    );
+                    ui.add(
+                        egui::ProgressBar::new(prog.fraction)
+                            .desired_height(5.0)
+                            .rounding(egui::Rounding::same(2.5))
+                            .fill(HIG_SYSTEM_BLUE),
+                    );
+                }
+            });
+            ui.add_space(8.0);
+        }
+
+        // Dependency Doctor Summary list
+        if let Some(report) = report {
+            ui.add_space(6.0);
+            ui.label(
+                egui::RichText::new("Dependency Doctor")
+                    .strong()
+                    .size(14.5)
+                    .color(HIG_LABEL_PRIMARY),
+            );
+            ui.add_space(6.0);
+
+            Self::card_frame().show(ui, |ui| {
+                for (i, dep) in report.deps.iter().enumerate() {
+                    if i > 0 {
+                        ui.separator();
+                    }
+                    ui.horizontal(|ui| {
+                        let (color, state_text) = match &dep.state {
+                            DepState::Ok { version, source } => (
+                                HIG_SYSTEM_GREEN,
+                                format!("OK ({} · {})", version, source.label()),
+                            ),
+                            DepState::Missing => (HIG_SYSTEM_RED, "Missing".to_string()),
+                            DepState::Broken(msg) => (HIG_SYSTEM_YELLOW, msg.clone()),
+                        };
+
+                        ui.label(
+                            egui::RichText::new(dep.name)
+                                .strong()
+                                .size(13.0)
+                                .color(HIG_LABEL_PRIMARY),
+                        );
+                        ui.label(
+                            egui::RichText::new(dep.required_for)
+                                .size(11.5)
+                                .color(HIG_LABEL_SECONDARY),
+                        );
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if let Some(fix) = dep.fix.clone() {
+                                let label = match &fix {
+                                    FixAction::Install(_) => "Install",
+                                    FixAction::Browse(_) => "Browse…",
+                                    FixAction::CopyFfmpegInstall => "Copy install cmd",
+                                    FixAction::OpenDocs(_) => "Docs",
+                                };
+                                if ui.small_button(label).clicked() {
+                                    self.apply_fix_action(ctx, ui, fix);
+                                }
+                            }
+                            ui.colored_label(color, state_text);
+                        });
+                    });
+                }
+            });
+        }
+    }
+}
+
+fn resolved_for_tool(report: &DoctorReport, tool: Tool) -> Option<ResolvedBinary> {
+    match tool {
+        Tool::YtDlp => report.ytdlp.clone(),
+        Tool::M3u8Dl => report.m3u8dl.clone(),
+        Tool::Ffmpeg => report.ffmpeg.clone(),
+        Tool::JsRuntime => report.js_runtime.clone(),
+    }
 }
 
 fn sanitize_filename(name: &str) -> String {
@@ -1415,6 +2371,7 @@ impl eframe::App for M3u8FrontendApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_keyboard_zoom(ctx);
         self.process_engine_events();
+        self.process_tool_events(ctx);
 
         egui::TopBottomPanel::top("top_header_bar")
             .frame(
@@ -1465,9 +2422,24 @@ impl eframe::App for M3u8FrontendApp {
                     .id_salt("main_central_scroll")
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        self.render_new_task_panel(ui);
-                        ui.add_space(14.0);
-                        self.render_queue_panel(ui);
+                        self.render_update_and_consent_banners(ctx, ui);
+
+                        if self.should_show_first_run_setup()
+                            && self.active_view == ActiveView::Downloads
+                        {
+                            self.render_first_run_setup_panel(ctx, ui);
+                        }
+
+                        match self.active_view {
+                            ActiveView::Downloads => {
+                                self.render_new_task_panel(ctx, ui);
+                                ui.add_space(14.0);
+                                self.render_queue_panel(ui);
+                            }
+                            ActiveView::SettingsTools => {
+                                self.render_settings_tools_panel(ctx, ui);
+                            }
+                        }
                     });
             });
     }

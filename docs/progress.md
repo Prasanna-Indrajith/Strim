@@ -107,3 +107,22 @@
   - **Floating Scrollbar Spacing & Styling (`4a26f22`)**: Reserved `6px` for the floating scrollbar (`floating_allocated_width`) so it no longer overlaps cards or right-edge buttons, prevented hover expansion, and applied soft handle opacities (`0.30` active, `0.50` hovered) with no track background.
 - [x] **3.12 Rust 2024 Edition Upgrade**:
   - Updated `Cargo.toml` package edition from `2021` to `2024` (the latest official Rust edition; Rust editions release every 3 years: 2015, 2018, 2021, 2024) and updated the crate description to reflect dual-engine (`yt-dlp` and `N_m3u8DL-RE`) support.
+
+---
+
+## Phase 2 (Binary Management, Dependency Checks & Updates) — `feat/phase2-binary-management` (COMPLETED)
+**Goal**: Automatically locate, validate, install, and update external tools (`yt-dlp`, `N_m3u8DL-RE`, `Deno`) while detecting `ffmpeg` and surfacing actionable dependency/error hints.
+
+### Tasks
+- [x] **1. `src/tools/paths.rs`**: App data dir (`dirs::data_dir()/m3u8_frontend/bin`), `current.txt` layout, and central Linux `x86_64`/`aarch64` GitHub release asset table with unit tests.
+- [x] **2. `src/tools/resolver.rs`**: Strict `Custom → Managed → System (PATH)` resolution via `which` (no shell aliases) + `--version` probing, wired into `AppSettings::active_binary_for` and explicit `--js-runtimes RUNTIME:PATH` forwarding for `yt-dlp`.
+- [x] **3. `src/tools/deps.rs`**: Dependency doctor checks (`yt-dlp`, `N_m3u8DL-RE`, detect-only `ffmpeg`, JS runtime `deno`/`node`/`bun`, and `yt-dlp --list-impersonate-targets`), pre-download blocking policy, and stderr-to-hint error mapping for failed queue cards.
+- [x] **4. `src/config.rs`**: Added per-tool `ToolSettings` (`custom_path`, `auto_check_updates`, `last_update_check`, `dismissed_version`) and `first_run_skipped` with seamless migration from Phase 1 configs.
+- [x] **5. `src/tools/archive.rs`**: Path-safe (zip-slip rejecting) and size-capped single-executable extraction for `.tar.gz` and `.zip` archives with unit tests including traversal rejection.
+- [x] **6. `src/tools/updater.rs`**: Non-blocking worker thread HTTPS updater (GitHub `/releases/latest` check, 24h rate limit, calendar/semver version comparison, SHA-256 verification, explicit consent when checksums are absent, `chmod 0755`, `--version` smoke test, atomic `current.txt` swap, rollback on failure, prune keeping 2 versions).
+- [x] **7. `src/app.rs` UI**:
+  - Added **Tools** view (`Settings · Tools & Dependencies`) with per-tool status cards (green/yellow/red dot, version, `Custom`/`Managed`/`System` badge, truncated path with full hover tooltip, `Browse…`, `Check for updates`/`Install`/`Update`, `Reset to default`) and **Dependency Doctor** list.
+  - Added non-modal top **Update Banner** (`Update` / `Later` 24h suppression) and inline install progress bars.
+  - Added pre-download validation banner + disabled Download button with inline fix actions (`Install Deno`, `Install yt-dlp`, `Install N_m3u8DL-RE`, `Copy install command` for `ffmpeg`).
+  - Added **First-Run Setup** panel when `yt-dlp` or `N_m3u8DL-RE` is missing, with optional Deno checkbox, detect-only `ffmpeg` instructions, offline retry handling, and `Skip (I'll set paths manually)`.
+- [x] **8. Documentation**: Added `docs/tools.md` documenting managed directory layout, resolution order, blocking policy, and updater security flow.

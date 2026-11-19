@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -258,6 +258,10 @@ pub struct DownloadConfig {
     pub download_subtitles: bool,
     #[serde(default)]
     pub sponsorblock_remove: bool,
+    /// Optional explicit JS runtime argument for `yt-dlp` (`RUNTIME:PATH`), populated
+    /// automatically when a Managed or Custom JS runtime is resolved outside `PATH`.
+    #[serde(skip)]
+    pub explicit_js_runtime: Option<String>,
 }
 
 impl DownloadConfig {
@@ -341,6 +345,7 @@ impl Default for DownloadConfig {
             cookies_from_browser: String::new(),
             download_subtitles: false,
             sponsorblock_remove: false,
+            explicit_js_runtime: None,
         }
     }
 }
@@ -357,150 +362,6 @@ pub fn default_downloads_dir() -> PathBuf {
     std::env::current_dir()
         .unwrap_or_else(|_| PathBuf::from("."))
         .join("downloads")
-}
-
-/// Resolves the `N_m3u8DL-RE` binary path, checking `./untrack/N_m3u8DL-RE`, `~/.local/bin`, `./N_m3u8DL-RE`, and `PATH`.
-pub fn resolve_binary_path() -> PathBuf {
-    let mut candidates = vec![
-        PathBuf::from("./untrack/N_m3u8DL-RE"),
-        PathBuf::from("untrack/N_m3u8DL-RE"),
-        PathBuf::from("./N_m3u8DL-RE"),
-    ];
-    if let Ok(home) = std::env::var("HOME") {
-        let home_dir = PathBuf::from(home);
-        candidates.push(home_dir.join(".local/bin/N_m3u8DL-RE"));
-        candidates.push(home_dir.join("bin/N_m3u8DL-RE"));
-    }
-
-    for candidate in candidates {
-        if candidate.exists() && candidate.is_file() {
-            return candidate;
-        }
-    }
-    PathBuf::from("N_m3u8DL-RE")
-}
-
-/// Resolves the `yt-dlp` binary path, checking `~/.ytdlp-venv/bin/yt-dlp`, `~/.local/bin/yt-dlp`, and `PATH`.
-pub fn resolve_ytdlp_binary_path() -> PathBuf {
-    let mut candidates = Vec::new();
-    if let Ok(home) = std::env::var("HOME") {
-        let home_dir = PathBuf::from(home);
-        candidates.push(home_dir.join(".ytdlp-venv/bin/yt-dlp"));
-        candidates.push(home_dir.join(".local/bin/yt-dlp"));
-        candidates.push(home_dir.join("bin/yt-dlp"));
-    }
-    candidates.push(PathBuf::from("./untrack/yt-dlp"));
-    candidates.push(PathBuf::from("/usr/local/bin/yt-dlp"));
-    candidates.push(PathBuf::from("/usr/bin/yt-dlp"));
-
-    for candidate in candidates {
-        if candidate.exists() && candidate.is_file() {
-            return candidate;
-        }
-    }
-    PathBuf::from("yt-dlp")
-}
-
-/// Checks if a command name, shell alias, or binary path is available.
-/// Also resolves aliases defined in `~/.bash_alias`, `~/.zshrc`, or `~/.bashrc`.
-pub fn resolve_command_or_alias(cmd_or_path: &Path) -> PathBuf {
-    if cmd_or_path.exists() && cmd_or_path.is_file() {
-        return cmd_or_path.to_path_buf();
-    }
-
-    let raw = cmd_or_path.to_string_lossy();
-    let name = raw.trim();
-
-    // 1. Check standard PATH
-    if let Ok(path_var) = std::env::var("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            let candidate = dir.join(name);
-            if candidate.is_file() {
-                return candidate;
-            }
-        }
-    }
-
-    // 2. Check shell alias files (~/.bash_alias, ~/.bash_aliases, ~/.zshrc, ~/.bashrc)
-    if let Some(alias_target) = lookup_shell_alias(name) {
-        let expanded = expand_tilde(&alias_target);
-        if expanded.exists() && expanded.is_file() {
-            return expanded;
-        }
-    }
-
-    // 3. Fallback to auto-detected paths for yt-dlp / N_m3u8DL-RE
-    if name.eq_ignore_ascii_case("yt-dlp") || name.eq_ignore_ascii_case("ytdlp") {
-        let p = resolve_ytdlp_binary_path();
-        if p.exists() {
-            return p;
-        }
-    } else if name.to_lowercase().contains("m3u8") {
-        let p = resolve_binary_path();
-        if p.exists() {
-            return p;
-        }
-    }
-
-    cmd_or_path.to_path_buf()
-}
-
-pub fn lookup_shell_alias(alias_name: &str) -> Option<String> {
-    let home = std::env::var("HOME").ok()?;
-    let home_dir = PathBuf::from(&home);
-    let rc_files = [
-        home_dir.join(".bash_alias"),
-        home_dir.join(".bash_aliases"),
-        home_dir.join(".zshrc"),
-        home_dir.join(".bashrc"),
-    ];
-
-    let prefix = format!("alias {}=", alias_name);
-    for file in rc_files {
-        if let Ok(content) = std::fs::read_to_string(&file) {
-            for line in content.lines() {
-                let trimmed = line.trim();
-                if let Some(rest) = trimmed.strip_prefix(&prefix) {
-                    let unquoted = rest
-                        .trim()
-                        .trim_matches('\'')
-                        .trim_matches('"')
-                        .split_whitespace()
-                        .next()?;
-                    return Some(unquoted.to_string());
-                }
-            }
-        }
-    }
-    None
-}
-
-fn expand_tilde(path_str: &str) -> PathBuf {
-    if let Some(rest) = path_str.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(rest);
-        }
-    } else if let Some(rest) = path_str.strip_prefix("$HOME/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(rest);
-        }
-    }
-    PathBuf::from(path_str)
-}
-
-pub fn is_binary_available(path: &Path) -> bool {
-    let resolved = resolve_command_or_alias(path);
-    if resolved.exists() && resolved.is_file() {
-        return true;
-    }
-    if let Ok(path_var) = std::env::var("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            if dir.join(&resolved).is_file() {
-                return true;
-            }
-        }
-    }
-    false
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

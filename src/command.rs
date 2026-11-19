@@ -75,10 +75,16 @@ fn build_ytdlp_args(config: &DownloadConfig) -> Vec<String> {
         }
     }
 
-    // 7. Optional browser cookies (--cookies-from-browser firefox/chrome/...)
+    // 7. Optional browser cookies & explicit JS runtime (`--js-runtimes RUNTIME:PATH`)
     if !config.cookies_from_browser.trim().is_empty() {
         args.push("--cookies-from-browser".to_string());
         args.push(config.cookies_from_browser.trim().to_string());
+    }
+    if let Some(ref js_rt) = config.explicit_js_runtime {
+        if !js_rt.trim().is_empty() {
+            args.push("--js-runtimes".to_string());
+            args.push(js_rt.trim().to_string());
+        }
     }
 
     // 8. Output directory (-P) & Output filename template (-o)

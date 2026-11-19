@@ -320,6 +320,8 @@ async fn run_download_job(
     }
     drop(line_tx);
 
+    let mut collected_logs: Vec<String> = Vec::new();
+
     loop {
         tokio::select! {
             _ = &mut cancel_rx => {
@@ -370,6 +372,9 @@ async fn run_download_job(
                                 || trimmed.starts_with("Aud "));
 
                         if !is_pure_progress_tick {
+                            if collected_logs.len() < 400 {
+                                collected_logs.push(trimmed.to_string());
+                            }
                             send_evt(TaskEvent::LogLine {
                                 id,
                                 line: trimmed.to_string(),
@@ -398,9 +403,11 @@ async fn run_download_job(
         }
         Ok(status) => {
             let code = status.code().unwrap_or(-1);
+            let fallback = format!("Exited with code {}", code);
+            let hint = crate::tools::infer_error_hint(&collected_logs, &fallback);
             send_evt(TaskEvent::StatusChanged {
                 id,
-                status: TaskStatus::Failed(format!("Exited with code {}", code)),
+                status: TaskStatus::Failed(hint),
             });
         }
         Err(e) => {
@@ -463,6 +470,12 @@ async fn run_fetch_media_info(
     if !config.cookies_from_browser.trim().is_empty() {
         args.push("--cookies-from-browser".to_string());
         args.push(config.cookies_from_browser.trim().to_string());
+    }
+    if let Some(ref js_rt) = config.explicit_js_runtime {
+        if !js_rt.trim().is_empty() {
+            args.push("--js-runtimes".to_string());
+            args.push(js_rt.trim().to_string());
+        }
     }
 
     args.push(config.url.trim().to_string());
