@@ -63,7 +63,7 @@ pub struct ToolInstallProgress {
     pub fraction: f32,
 }
 
-pub struct M3u8FrontendApp {
+pub struct StrimApp {
     pub settings: AppSettings,
     pub draft: DownloadConfig,
     pub status_banner: Option<(String, bool)>,
@@ -87,6 +87,9 @@ pub struct M3u8FrontendApp {
     pub first_run_error: Option<String>,
     pub update_checks_started: bool,
 
+    // Brand texture loaded once from the embedded Strim App Icon PNG
+    brand_icon_tex: Option<egui::TextureHandle>,
+
     // Async communication channels
     cmd_tx: mpsc::UnboundedSender<ManagerCommand>,
     evt_rx: mpsc::UnboundedReceiver<TaskEvent>,
@@ -96,7 +99,7 @@ pub struct M3u8FrontendApp {
     update_rx: std_mpsc::Receiver<UpdateEvent>,
 }
 
-impl M3u8FrontendApp {
+impl StrimApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
         cc.egui_ctx.set_zoom_factor(settings.ui_scale);
@@ -111,6 +114,20 @@ impl M3u8FrontendApp {
 
         let (doctor_tx, doctor_rx) = std_mpsc::channel();
         let (update_tx, update_rx) = std_mpsc::channel();
+
+        let brand_icon_tex = eframe::icon_data::from_png_bytes(crate::STRIM_APP_ICON_PNG)
+            .ok()
+            .map(|icon| {
+                let image = egui::ColorImage::from_rgba_unmultiplied(
+                    [icon.width as usize, icon.height as usize],
+                    &icon.rgba,
+                );
+                cc.egui_ctx.load_texture(
+                    "strim_brand_icon",
+                    image,
+                    egui::TextureOptions::LINEAR,
+                )
+            });
 
         let mut app = Self {
             settings,
@@ -129,6 +146,7 @@ impl M3u8FrontendApp {
             first_run_install_deno: true,
             first_run_error: None,
             update_checks_started: false,
+            brand_icon_tex,
             cmd_tx,
             evt_rx,
             doctor_tx,
@@ -784,14 +802,23 @@ impl M3u8FrontendApp {
 
     fn render_top_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            // Vector Download Icon + Brand Title from Cargo.toml
-            inline_icon(ui, SvgIcon::Download, 16.0, HIG_SYSTEM_BLUE);
+            // Embedded Strim Brand Icon + Brand Title
+            if let Some(tex) = &self.brand_icon_tex {
+                ui.add(
+                    egui::Image::new((tex.id(), egui::vec2(22.0, 22.0)))
+                        .rounding(egui::Rounding::same(5.0)),
+                )
+                .on_hover_text("Strim — STREAM. CAPTURE. MANAGE");
+            } else {
+                inline_icon(ui, SvgIcon::Download, 16.0, HIG_SYSTEM_BLUE);
+            }
             ui.label(
                 egui::RichText::new(env!("CARGO_PKG_NAME"))
                     .strong()
                     .size(16.0)
                     .color(HIG_LABEL_PRIMARY),
-            );
+            )
+            .on_hover_text("Strim — STREAM. CAPTURE. MANAGE");
             ui.add_space(8.0);
 
             // Engine Switcher: Apple systemBlue active pill vs secondary button
@@ -2367,7 +2394,7 @@ fn sanitize_filename(name: &str) -> String {
         .to_string()
 }
 
-impl eframe::App for M3u8FrontendApp {
+impl eframe::App for StrimApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_keyboard_zoom(ctx);
         self.process_engine_events();

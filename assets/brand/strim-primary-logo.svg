@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="800" viewBox="0 0 1200 800">
+  <title>01 Primary Logo</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect id="_01_Primary_Logo_Backdrop" data-name="01 Primary Logo Backdrop" x="0" y="0" width="1200" height="800" fill="#fde2d5"/>
+    <path id="_01_Brand_Spec_Card" data-name="01 Brand Spec Card" d="M90 560 L1110 560 C1121.046 560 1130 568.954 1130 580 L1130 730 C1130 741.046 1121.046 750 1110 750 L90 750 C78.954 750 70 741.046 70 730 L70 580 C70 568.954 78.954 560 90 560 Z" fill="#ffffff" stroke="#eedbd2" stroke-miterlimit="10"/>
+    <circle id="_01_Swatch_Peach" data-name="01 Swatch Peach" cx="139" cy="651" r="27" fill="#fde2d5" stroke="#e8cfc3" stroke-width="1.5" stroke-miterlimit="10"/>
+    <circle id="_01_Swatch_Sienna" data-name="01 Swatch Sienna" cx="207" cy="651" r="27" fill="#742202"/>
+    <circle id="_01_Swatch_Terracotta" data-name="01 Swatch Terracotta" cx="275" cy="651" r="27" fill="#9c573e"/>
+    <circle id="_01_Swatch_Clay" data-name="01 Swatch Clay" cx="343" cy="651" r="27" fill="#ba9385"/>
+    <path id="_01_Strim_Cat_Outline" data-name="01 Strim Cat Outline" d="M600 152.2 C626 152.2 646.8 136.6 665 115.8 C675.4 121 681.9 165.2 681.9 204.2 C696.2 230.2 698.8 264 670.2 295.2 C641.6 326.4 631.2 326.4 600 326.4 C568.8 326.4 558.4 326.4 529.8 295.2 C501.2 264 503.8 230.2 518.1 204.2 C518.1 165.2 524.6 121 535 115.8 C553.2 136.6 574 152.2 600 152.2 Z" fill="none" stroke="#742202" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="_01_Strim_Play_Triangle" data-name="01 Strim Play Triangle" d="M572.7 203.6 C572.7 196.2 575.9 194.367 582.3 198.1 L634.6 228.5 C641 232.233 641 235.967 634.6 239.7 L582.3 270.1 C575.9 273.833 572.7 272 572.7 264.6 Z" fill="#742202"/>
+    <text transform="matrix(1 0 0 1 600 445)" x="-0.84" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="112" font-weight="600" fill="#742202" letter-spacing="-1.68" text-anchor="middle"><tspan x="-0.84" y="0">Strim</tspan></text>
+    <text transform="matrix(1 0 0 1 600 488)" x="0.4" y="0" xml:space="preserve" font-family="Sora, sans-serif" font-size="20" font-weight="600" fill="#742202" letter-spacing="0.8" text-anchor="middle"><tspan x="0.4" y="0">STREAM. CAPTURE. MANAGE</tspan></text>
+    <text transform="matrix(1 0 0 1 112 602)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="18" font-weight="600" fill="#333333"><tspan x="0" y="0">Color Palette</tspan></text>
+    <text transform="matrix(1 0 0 1 480 602)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="18" font-weight="600" fill="#333333"><tspan x="0" y="0">Brand Name Font</tspan></text>
+    <text transform="matrix(1 0 0 1 480 654)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="28" fill="#333333"><tspan x="0" y="0">Strim</tspan></text>
+    <text transform="matrix(1 0 0 1 480 690)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="15" fill="#888888"><tspan x="0" y="0">Figtree</tspan></text>
+    <text transform="matrix(1 0 0 1 740 602)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="18" font-weight="600" fill="#333333"><tspan x="0" y="0">Subtitle Font</tspan></text>
+    <text transform="matrix(1 0 0 1 740 652)" x="0" y="0" xml:space="preserve" font-family="Sora, sans-serif" font-size="22" fill="#333333"><tspan x="0" y="0">STREAM. CAPTURE. MANAGE</tspan></text>
+    <text transform="matrix(1 0 0 1 740 690)" x="0" y="0" xml:space="preserve" font-family="Figtree, sans-serif" font-size="15" fill="#888888"><tspan x="0" y="0">Sora</tspan></text>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-pub const APP_DIR_NAME: &str = "m3u8_frontend";
+pub const APP_DIR_NAME: &str = "strim";
 
 /// Supported target architectures on Linux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,7 +158,7 @@ pub fn asset_matches_spec(asset_name: &str, spec: &ReleaseSpec) -> bool {
     }
 }
 
-/// Platform app data directory: `$XDG_DATA_HOME/m3u8_frontend` or `~/.local/share/m3u8_frontend`.
+/// Platform app data directory: `$XDG_DATA_HOME/strim` or `~/.local/share/strim`.
 pub fn app_data_dir() -> PathBuf {
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from(".local/share"))
@@ -258,9 +258,9 @@ mod tests {
     #[test]
     fn test_managed_layout_paths() {
         let exe = managed_exe_path(Tool::YtDlp, "2026.11.01");
-        assert!(exe.ends_with("m3u8_frontend/bin/yt-dlp/2026.11.01/yt-dlp"));
+        assert!(exe.ends_with("strim/bin/yt-dlp/2026.11.01/yt-dlp"));
 
         let cur = managed_current_file(Tool::M3u8Dl);
-        assert!(cur.ends_with("m3u8_frontend/bin/n_m3u8dl-re/current.txt"));
+        assert!(cur.ends_with("strim/bin/n_m3u8dl-re/current.txt"));
     }
 }

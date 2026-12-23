@@ -4,10 +4,10 @@ This document describes how the application locates, validates, installs, and up
 
 ## Managed Directory Layout
 
-Tools installed by the app live under the XDG data directory (`$XDG_DATA_HOME/m3u8_frontend/bin` or `~/.local/share/m3u8_frontend/bin`):
+Tools installed by the app live under the XDG data directory (`$XDG_DATA_HOME/strim/bin` or `~/.local/share/strim/bin`):
 
 ```text
-~/.local/share/m3u8_frontend/
+~/.local/share/strim/
 └── bin/
     ├── yt-dlp/
     │   ├── 2026.11.01/yt-dlp

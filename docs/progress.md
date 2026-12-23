@@ -1,7 +1,7 @@
 # Project Progress & 3-Phase Roadmap
 
 ## Overview
-- **Project**: `m3u8_frontend` — Pure Rust (`eframe` / `egui`) Desktop GUI for `N_m3u8DL-RE`
+- **Project**: `Strim` — Pure Rust (`eframe` / `egui`) Desktop Media Downloader for `yt-dlp` & `N_m3u8DL-RE`
 - **Target CLI Binary**: `./untrack/N_m3u8DL-RE` (Beta version `20260628`)
 - **Reference Workflow**: `./untrack/example.md` & `./untrack/README.en.md`
 
@@ -114,7 +114,7 @@
 **Goal**: Automatically locate, validate, install, and update external tools (`yt-dlp`, `N_m3u8DL-RE`, `Deno`) while detecting `ffmpeg` and surfacing actionable dependency/error hints.
 
 ### Tasks
-- [x] **1. `src/tools/paths.rs`**: App data dir (`dirs::data_dir()/m3u8_frontend/bin`), `current.txt` layout, and central Linux `x86_64`/`aarch64` GitHub release asset table with unit tests.
+- [x] **1. `src/tools/paths.rs`**: App data dir (`dirs::data_dir()/strim/bin`), `current.txt` layout, and central Linux `x86_64`/`aarch64` GitHub release asset table with unit tests.
 - [x] **2. `src/tools/resolver.rs`**: Strict `Custom → Managed → System (PATH)` resolution via `which` (no shell aliases) + `--version` probing, wired into `AppSettings::active_binary_for` and explicit `--js-runtimes RUNTIME:PATH` forwarding for `yt-dlp`.
 - [x] **3. `src/tools/deps.rs`**: Dependency doctor checks (`yt-dlp`, `N_m3u8DL-RE`, detect-only `ffmpeg`, JS runtime `deno`/`node`/`bun`, and `yt-dlp --list-impersonate-targets`), pre-download blocking policy, and stderr-to-hint error mapping for failed queue cards.
 - [x] **4. `src/config.rs`**: Added per-tool `ToolSettings` (`custom_path`, `auto_check_updates`, `last_update_check`, `dismissed_version`) and `first_run_skipped` with seamless migration from Phase 1 configs.

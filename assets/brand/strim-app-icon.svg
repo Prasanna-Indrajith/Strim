@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <title>02 App Icon</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="_02_App_Icon_Squircle" data-name="02 App Icon Squircle" d="M136 28 L376 28 C435.647 28 484 76.353 484 136 L484 376 C484 435.647 435.647 484 376 484 L136 484 C76.353 484 28 435.647 28 376 L28 136 C28 76.353 76.353 28 136 28 Z" fill="#7d2605"/>
+    <path id="_02_App_Icon_Cat_Outline" data-name="02 App Icon Cat Outline" d="M256 181.6 C284 181.6 306.4 164.8 326 142.4 C337.2 148 344.2 195.6 344.2 237.6 C359.6 265.6 362.4 302 331.6 335.6 C300.8 369.2 289.6 369.2 256 369.2 C222.4 369.2 211.2 369.2 180.4 335.6 C149.6 302 152.4 265.6 167.8 237.6 C167.8 195.6 174.8 148 186 142.4 C205.6 164.8 228 181.6 256 181.6 Z" fill="none" stroke="#fbf5f2" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="_02_App_Icon_Play_Triangle" data-name="02 App Icon Play Triangle" d="M226.6 236.9 C226.6 228.967 230.033 227 236.9 231 L293.3 263.8 C300.167 267.8 300.167 271.8 293.3 275.8 L236.9 308.6 C230.033 312.6 226.6 310.633 226.6 302.7 Z" fill="#fbf5f2"/>
+  </g>
+</svg>

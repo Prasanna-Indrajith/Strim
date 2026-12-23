@@ -122,13 +122,13 @@ impl AppSettings {
         if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
             let p = PathBuf::from(xdg);
             if p.is_absolute() {
-                return p.join("m3u8_frontend").join("settings.json");
+                return p.join("strim").join("settings.json");
             }
         }
         if let Ok(home) = std::env::var("HOME") {
             return PathBuf::from(home)
                 .join(".config")
-                .join("m3u8_frontend")
+                .join("strim")
                 .join("settings.json");
         }
         PathBuf::from("untrack/settings.json")
