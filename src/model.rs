@@ -389,6 +389,13 @@ impl TaskStatus {
             TaskStatus::Completed | TaskStatus::Failed(_) | TaskStatus::Cancelled
         )
     }
+
+    /// Returns true for tasks that have finished (completed or failed) and can be cleared
+    /// by "Clear finished". Paused (`Cancelled`) tasks are intentionally excluded so they
+    /// remain in the queue for resuming later.
+    pub fn is_finished(&self) -> bool {
+        matches!(self, TaskStatus::Completed | TaskStatus::Failed(_))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -417,5 +424,21 @@ impl DownloadTask {
             logs: Vec::new(),
             show_raw_logs: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_clear_finished_preserves_paused_tasks() {
+        assert!(TaskStatus::Completed.is_finished());
+        assert!(TaskStatus::Failed("err".into()).is_finished());
+        assert!(!TaskStatus::Cancelled.is_finished());
+        assert!(!TaskStatus::Queued.is_finished());
+        assert!(!TaskStatus::Starting.is_finished());
+        assert!(!TaskStatus::Downloading.is_finished());
+        assert!(!TaskStatus::Merging.is_finished());
     }
 }

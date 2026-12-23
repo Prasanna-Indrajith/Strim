@@ -1494,7 +1494,7 @@ impl M3u8FrontendApp {
                 )
                 .clicked()
                 {
-                    self.tasks.retain(|t| !t.status.is_terminal());
+                    self.tasks.retain(|t| !t.status.is_finished());
                 }
             });
         });
