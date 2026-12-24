@@ -11,7 +11,7 @@
     "mime": "application/pdf",
     "blob": [
       0,
-      24482
+      29459
     ]
   },
   "document": {
@@ -77,6 +77,18 @@
           "y0": 1100.0,
           "x1": 2160.0,
           "y1": 1600.0
+        },
+        "show_center_mark": false,
+        "show_cross_hairs": false
+      },
+      {
+        "id": 6,
+        "name": "06 GitHub Social Preview",
+        "rect": {
+          "x0": 0.0,
+          "y0": 1720.0,
+          "x1": 1280.0,
+          "y1": 2360.0
         },
         "show_center_mark": false,
         "show_cross_hairs": false
@@ -6310,6 +6322,1614 @@
                   "korean_line_break_anywhere": false
                 }
               }
+            },
+            {
+              "id": 127,
+              "name": "06 GitHub OG Backdrop",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "gradient",
+                      "gradient": {
+                        "kind": "Linear",
+                        "stops": [
+                          {
+                            "offset": 0.0,
+                            "color": {
+                              "model": "rgb",
+                              "r": 1.0,
+                              "g": 0.9411765,
+                              "b": 0.90588236
+                            },
+                            "opacity": 1.0,
+                            "midpoint": 0.5
+                          },
+                          {
+                            "offset": 1.0,
+                            "color": {
+                              "model": "rgb",
+                              "r": 0.9843137,
+                              "g": 0.85490197,
+                              "b": 0.7882353
+                            },
+                            "opacity": 1.0,
+                            "midpoint": 0.5
+                          }
+                        ]
+                      },
+                      "angle": -18.0
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            0.0,
+                            1720.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            1720.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2360.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            0.0,
+                            2360.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                },
+                "live": {
+                  "shape": "rectangle",
+                  "w": 1280.0,
+                  "h": 640.0,
+                  "radii": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "xf": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    1720.0
+                  ]
+                }
+              }
+            },
+            {
+              "id": 128,
+              "name": "06 OG Wave TopLeft",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.95686275,
+                        "g": 0.8,
+                        "b": 0.7294118
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            0.0,
+                            1720.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            340.0,
+                            1720.0
+                          ],
+                          "out": [
+                            260.0,
+                            1795.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            0.0,
+                            1890.0
+                          ],
+                          "in": [
+                            160.0,
+                            1835.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 129,
+              "name": "06 OG Wave 1 Clay",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.8392157,
+                        "g": 0.6627451,
+                        "b": 0.59607846
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            860.0,
+                            2360.0
+                          ],
+                          "out": [
+                            980.0,
+                            2275.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2070.0
+                          ],
+                          "in": [
+                            1100.0,
+                            2235.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2360.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 130,
+              "name": "06 OG Wave 2 Terracotta",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.6431373,
+                        "g": 0.38039216,
+                        "b": 0.28235295
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            980.0,
+                            2360.0
+                          ],
+                          "out": [
+                            1075.0,
+                            2295.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2150.0
+                          ],
+                          "in": [
+                            1165.0,
+                            2255.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2360.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 131,
+              "name": "06 OG App Squircle",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.49019608,
+                        "g": 0.14901961,
+                        "b": 0.019607844
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            462.0,
+                            1882.0
+                          ],
+                          "in": [
+                            446.5360270047378,
+                            1882.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            522.0,
+                            1882.0
+                          ],
+                          "out": [
+                            537.4639729952622,
+                            1882.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            550.0,
+                            1910.0
+                          ],
+                          "in": [
+                            550.0,
+                            1894.536027004738
+                          ]
+                        },
+                        {
+                          "p": [
+                            550.0,
+                            1970.0
+                          ],
+                          "out": [
+                            550.0,
+                            1985.4639729952623
+                          ]
+                        },
+                        {
+                          "p": [
+                            522.0,
+                            1998.0
+                          ],
+                          "in": [
+                            537.4639729952622,
+                            1998.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            462.0,
+                            1998.0
+                          ],
+                          "out": [
+                            446.5360270047378,
+                            1998.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            434.0,
+                            1970.0
+                          ],
+                          "in": [
+                            434.0,
+                            1985.4639729952623
+                          ]
+                        },
+                        {
+                          "p": [
+                            434.0,
+                            1910.0
+                          ],
+                          "out": [
+                            434.0,
+                            1894.536027004738
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                },
+                "live": {
+                  "shape": "rectangle",
+                  "w": 116.0,
+                  "h": 116.0,
+                  "radii": [
+                    28.0,
+                    28.0,
+                    28.0,
+                    28.0
+                  ],
+                  "xf": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    434.0,
+                    1882.0
+                  ]
+                }
+              }
+            },
+            {
+              "id": 132,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  574.0,
+                  1978.0
+                ],
+                "runs": [
+                  {
+                    "text": "Strim",
+                    "style": {
+                      "font_family": "Figtree",
+                      "font_style": "SemiBold",
+                      "size": 108.0,
+                      "tracking": -15.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.45490196,
+                          "g": 0.13333334,
+                          "b": 0.007843138
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Left",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 133,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  640.0,
+                  2068.0
+                ],
+                "runs": [
+                  {
+                    "text": "STREAM. CAPTURE. MANAGE",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "SemiBold",
+                      "size": 26.0,
+                      "tracking": 90.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.45490196,
+                          "g": 0.13333334,
+                          "b": 0.007843138
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 134,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  640.0,
+                  2132.0
+                ],
+                "runs": [
+                  {
+                    "text": "A fast, native Linux desktop media downloader",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "Regular",
+                      "size": 24.0,
+                      "tracking": 0.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.37254903,
+                          "g": 0.20784314,
+                          "b": 0.13725491
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 135,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  640.0,
+                  2168.0
+                ],
+                "runs": [
+                  {
+                    "text": "for yt-dlp and N_m3u8DL-RE built with Rust.",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "Regular",
+                      "size": 24.0,
+                      "tracking": 0.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.37254903,
+                          "g": 0.20784314,
+                          "b": 0.13725491
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 136,
+              "name": "06 OG Pill Rust",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 1.0,
+                        "g": 0.9647059,
+                        "b": 0.94509804
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.9019608,
+                        "g": 0.76862746,
+                        "b": 0.7058824
+                      }
+                    },
+                    "width": 1.2
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            454.0,
+                            2210.0
+                          ],
+                          "in": [
+                            444.05887450304573,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            514.0,
+                            2210.0
+                          ],
+                          "out": [
+                            523.9411254969543,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            532.0,
+                            2228.0
+                          ],
+                          "in": [
+                            532.0,
+                            2218.058874503046
+                          ]
+                        },
+                        {
+                          "p": [
+                            532.0,
+                            2228.0
+                          ],
+                          "out": [
+                            532.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            514.0,
+                            2246.0
+                          ],
+                          "in": [
+                            523.9411254969543,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            454.0,
+                            2246.0
+                          ],
+                          "out": [
+                            444.05887450304573,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            436.0,
+                            2228.0
+                          ],
+                          "in": [
+                            436.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            436.0,
+                            2228.0
+                          ],
+                          "out": [
+                            436.0,
+                            2218.058874503046
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                },
+                "live": {
+                  "shape": "rectangle",
+                  "w": 96.0,
+                  "h": 36.0,
+                  "radii": [
+                    18.0,
+                    18.0,
+                    18.0,
+                    18.0
+                  ],
+                  "xf": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    436.0,
+                    2210.0
+                  ]
+                }
+              }
+            },
+            {
+              "id": 137,
+              "name": "06 OG Pill yt-dlp",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 1.0,
+                        "g": 0.9647059,
+                        "b": 0.94509804
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.9019608,
+                        "g": 0.76862746,
+                        "b": 0.7058824
+                      }
+                    },
+                    "width": 1.2
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            566.0,
+                            2210.0
+                          ],
+                          "in": [
+                            556.0588745030457,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            642.0,
+                            2210.0
+                          ],
+                          "out": [
+                            651.9411254969543,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            660.0,
+                            2228.0
+                          ],
+                          "in": [
+                            660.0,
+                            2218.058874503046
+                          ]
+                        },
+                        {
+                          "p": [
+                            660.0,
+                            2228.0
+                          ],
+                          "out": [
+                            660.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            642.0,
+                            2246.0
+                          ],
+                          "in": [
+                            651.9411254969543,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            566.0,
+                            2246.0
+                          ],
+                          "out": [
+                            556.0588745030457,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            548.0,
+                            2228.0
+                          ],
+                          "in": [
+                            548.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            548.0,
+                            2228.0
+                          ],
+                          "out": [
+                            548.0,
+                            2218.058874503046
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                },
+                "live": {
+                  "shape": "rectangle",
+                  "w": 112.0,
+                  "h": 36.0,
+                  "radii": [
+                    18.0,
+                    18.0,
+                    18.0,
+                    18.0
+                  ],
+                  "xf": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    548.0,
+                    2210.0
+                  ]
+                }
+              }
+            },
+            {
+              "id": 138,
+              "name": "06 OG Pill N_m3u8DL-RE",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 1.0,
+                        "g": 0.9647059,
+                        "b": 0.94509804
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.9019608,
+                        "g": 0.76862746,
+                        "b": 0.7058824
+                      }
+                    },
+                    "width": 1.2
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            694.0,
+                            2210.0
+                          ],
+                          "in": [
+                            684.0588745030457,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            826.0,
+                            2210.0
+                          ],
+                          "out": [
+                            835.9411254969543,
+                            2210.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            844.0,
+                            2228.0
+                          ],
+                          "in": [
+                            844.0,
+                            2218.058874503046
+                          ]
+                        },
+                        {
+                          "p": [
+                            844.0,
+                            2228.0
+                          ],
+                          "out": [
+                            844.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            826.0,
+                            2246.0
+                          ],
+                          "in": [
+                            835.9411254969543,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            694.0,
+                            2246.0
+                          ],
+                          "out": [
+                            684.0588745030457,
+                            2246.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            676.0,
+                            2228.0
+                          ],
+                          "in": [
+                            676.0,
+                            2237.941125496954
+                          ]
+                        },
+                        {
+                          "p": [
+                            676.0,
+                            2228.0
+                          ],
+                          "out": [
+                            676.0,
+                            2218.058874503046
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                },
+                "live": {
+                  "shape": "rectangle",
+                  "w": 168.0,
+                  "h": 36.0,
+                  "radii": [
+                    18.0,
+                    18.0,
+                    18.0,
+                    18.0
+                  ],
+                  "xf": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    676.0,
+                    2210.0
+                  ]
+                }
+              }
+            },
+            {
+              "id": 139,
+              "name": "06 OG Wave 3 Sienna",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.45490196,
+                        "g": 0.13333334,
+                        "b": 0.007843138
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            1105.0,
+                            2360.0
+                          ],
+                          "out": [
+                            1175.0,
+                            2315.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2230.0
+                          ],
+                          "in": [
+                            1225.0,
+                            2285.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            1280.0,
+                            2360.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 140,
+              "name": "06 OG Cat Outline",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "none"
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.9843137,
+                        "g": 0.9607843,
+                        "b": 0.9490196
+                      }
+                    },
+                    "width": 5.0,
+                    "cap": "Round",
+                    "join": "Round"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            492.0,
+                            1921.3
+                          ],
+                          "in": [
+                            484.8,
+                            1921.3
+                          ],
+                          "out": [
+                            499.2,
+                            1921.3
+                          ],
+                          "kind": "Smooth"
+                        },
+                        {
+                          "p": [
+                            510.0,
+                            1911.3
+                          ],
+                          "in": [
+                            505.0,
+                            1917.0
+                          ],
+                          "out": [
+                            512.9,
+                            1912.7
+                          ]
+                        },
+                        {
+                          "p": [
+                            514.7,
+                            1935.7
+                          ],
+                          "in": [
+                            514.7,
+                            1924.9
+                          ],
+                          "out": [
+                            518.6,
+                            1942.9
+                          ]
+                        },
+                        {
+                          "p": [
+                            511.4,
+                            1960.9
+                          ],
+                          "in": [
+                            519.4,
+                            1952.3
+                          ],
+                          "out": [
+                            503.5,
+                            1969.6
+                          ]
+                        },
+                        {
+                          "p": [
+                            492.0,
+                            1969.6
+                          ],
+                          "in": [
+                            500.6,
+                            1969.6
+                          ],
+                          "out": [
+                            483.4,
+                            1969.6
+                          ],
+                          "kind": "Smooth"
+                        },
+                        {
+                          "p": [
+                            472.6,
+                            1960.9
+                          ],
+                          "in": [
+                            480.5,
+                            1969.6
+                          ],
+                          "out": [
+                            464.6,
+                            1952.3
+                          ]
+                        },
+                        {
+                          "p": [
+                            469.3,
+                            1935.7
+                          ],
+                          "in": [
+                            465.4,
+                            1942.9
+                          ],
+                          "out": [
+                            469.3,
+                            1924.9
+                          ]
+                        },
+                        {
+                          "p": [
+                            474.0,
+                            1911.3
+                          ],
+                          "in": [
+                            471.1,
+                            1912.7
+                          ],
+                          "out": [
+                            479.0,
+                            1917.0
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 141,
+              "name": "06 OG Play Triangle",
+              "appearance": {
+                "items": [
+                  {
+                    "kind": "fill",
+                    "paint": {
+                      "type": "solid",
+                      "color": {
+                        "model": "rgb",
+                        "r": 0.9843137,
+                        "g": 0.9607843,
+                        "b": 0.9490196
+                      }
+                    }
+                  },
+                  {
+                    "kind": "stroke",
+                    "paint": {
+                      "type": "none"
+                    },
+                    "width": 0.0
+                  }
+                ]
+              },
+              "kind": {
+                "type": "path",
+                "path": {
+                  "subpaths": [
+                    {
+                      "anchors": [
+                        {
+                          "p": [
+                            484.4,
+                            1935.6
+                          ],
+                          "out": [
+                            484.4,
+                            1933.5333333333333
+                          ]
+                        },
+                        {
+                          "p": [
+                            487.1,
+                            1934.0
+                          ],
+                          "in": [
+                            485.3,
+                            1933.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            501.6,
+                            1942.5
+                          ],
+                          "out": [
+                            503.3333333333333,
+                            1943.5
+                          ]
+                        },
+                        {
+                          "p": [
+                            501.6,
+                            1945.6
+                          ],
+                          "in": [
+                            503.3333333333333,
+                            1944.5333333333333
+                          ]
+                        },
+                        {
+                          "p": [
+                            487.1,
+                            1954.0
+                          ],
+                          "out": [
+                            485.3,
+                            1955.0
+                          ]
+                        },
+                        {
+                          "p": [
+                            484.4,
+                            1952.5
+                          ],
+                          "in": [
+                            484.4,
+                            1954.5
+                          ]
+                        }
+                      ],
+                      "closed": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 142,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  484.0,
+                  2233.0
+                ],
+                "runs": [
+                  {
+                    "text": "Rust",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "SemiBold",
+                      "size": 15.0,
+                      "tracking": 0.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.45490196,
+                          "g": 0.13333334,
+                          "b": 0.007843138
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 143,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  604.0,
+                  2233.0
+                ],
+                "runs": [
+                  {
+                    "text": "yt-dlp",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "SemiBold",
+                      "size": 15.0,
+                      "tracking": 0.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.45490196,
+                          "g": 0.13333334,
+                          "b": 0.007843138
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
+            },
+            {
+              "id": 144,
+              "kind": {
+                "type": "text",
+                "kind": {
+                  "kind": "point"
+                },
+                "xf": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  760.0,
+                  2233.0
+                ],
+                "runs": [
+                  {
+                    "text": "N_m3u8DL-RE",
+                    "style": {
+                      "font_family": "Sora",
+                      "font_style": "SemiBold",
+                      "size": 15.0,
+                      "tracking": 0.0,
+                      "baseline_shift": 0.0,
+                      "h_scale": 100.0,
+                      "v_scale": 100.0,
+                      "rotation": 0.0,
+                      "fill": {
+                        "type": "solid",
+                        "color": {
+                          "model": "rgb",
+                          "r": 0.45490196,
+                          "g": 0.13333334,
+                          "b": 0.007843138
+                        }
+                      },
+                      "stroke": {
+                        "type": "none"
+                      },
+                      "stroke_width": 0.0,
+                      "underline": false,
+                      "strikethrough": false,
+                      "all_caps": false
+                    }
+                  }
+                ],
+                "para": {
+                  "justify": "Center",
+                  "left_indent": 0.0,
+                  "right_indent": 0.0,
+                  "first_line_indent": 0.0,
+                  "space_before": 0.0,
+                  "space_after": 0.0,
+                  "hyphenate": false,
+                  "mojikumi": "lineEndHalf",
+                  "burasagari": "standard",
+                  "korean_line_break_anywhere": false
+                }
+              }
             }
           ]
         }
@@ -7247,7 +8867,7 @@
     },
     "raster_effects_ppi": 72.0,
     "images": {},
-    "next_id": 127,
+    "next_id": 145,
     "metadata": {
       "author": "",
       "authorTitle": "",
@@ -7258,7 +8878,7 @@
       "copyrightNotice": "",
       "copyrightUrl": "",
       "created": 1798023591,
-      "modified": 1798024554
+      "modified": 1798028322
     }
   },
   "images": {}
@@ -7267,10 +8887,10 @@
 %€€€€
 
 1 0 obj
-<</Type/Pages/Count 5/Kids[28 0 R 29 0 R 30 0 R 31 0 R 32 0 R]>>
+<</Type/Pages/Count 6/Kids[32 0 R 33 0 R 34 0 R 35 0 R 36 0 R 37 0 R]>>
 endobj
 2 0 obj
-<</ProcSet[/PDF/Text/ImageC/ImageB]/Font<</f0 7 0 R/f1 10 0 R/f2 13 0 R/f3 16 0 R>>>>
+<</ProcSet[/PDF/Text/ImageC/ImageB]/Font<</f0 8 0 R/f1 11 0 R/f2 14 0 R/f3 17 0 R>>>>
 endobj
 3 0 obj
 <</ProcSet[/PDF/Text/ImageC/ImageB]>>
@@ -7279,96 +8899,111 @@ endobj
 <</ProcSet[/PDF/Text/ImageC/ImageB]>>
 endobj
 5 0 obj
-<</ProcSet[/PDF/Text/ImageC/ImageB]/Font<</f0 19 0 R/f1 16 0 R>>>>
+<</ProcSet[/PDF/Text/ImageC/ImageB]/Font<</f0 20 0 R/f1 17 0 R>>>>
 endobj
 6 0 obj
-<</ProcSet[/PDF/Text/ImageC/ImageB]/Pattern<</p0 26 0 R/p1 27 0 R>>/Font<</f0 7 0 R/f1 10 0 R>>>>
+<</ProcSet[/PDF/Text/ImageC/ImageB]/Pattern<</p0 29 0 R/p1 30 0 R>>/Font<</f0 8 0 R/f1 11 0 R>>>>
 endobj
 7 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/THJUET+Figtree-Light/Encoding/Identity-H/DescendantFonts[8 0 R]/ToUnicode 34 0 R>>
+<</ProcSet[/PDF/Text/ImageC/ImageB]/Pattern<</p0 31 0 R>>/Font<</f0 8 0 R/f1 11 0 R/f2 17 0 R>>>>
 endobj
 8 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/THJUET+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 9 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 610 2 2 393 3 3 363 4 4 250 5 5 864 6 6 723 7 7 581 8 8 236 9 9 241 10 10 594 11 11 524 12 12 551 13 13 612 14 14 564 15 15 591 16 16 774 17 17 550 18 18 564 19 19 592]>>
+<</Type/Font/Subtype/Type0/BaseFont/THJUET+Figtree-Light/Encoding/Identity-H/DescendantFonts[9 0 R]/ToUnicode 39 0 R>>
 endobj
 9 0 obj
-<</Type/FontDescriptor/FontName/THJUET+Figtree-Light/Flags 131076/FontBBox[0 -170 813 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 33 0 R/FontFile2 35 0 R>>
+<</Type/Font/Subtype/CIDFontType2/BaseFont/THJUET+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 10 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 610 2 2 393 3 3 363 4 4 250 5 5 864 6 6 723 7 7 581 8 8 236 9 9 241 10 10 594 11 11 524 12 12 551 13 13 612 14 14 564 15 15 591 16 16 774 17 17 550 18 18 564 19 19 592]>>
 endobj
 10 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/LAYMNS+Sora-Regular/Encoding/Identity-H/DescendantFonts[11 0 R]/ToUnicode 37 0 R>>
+<</Type/FontDescriptor/FontName/THJUET+Figtree-Light/Flags 131076/FontBBox[0 -170 813 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 38 0 R/FontFile2 40 0 R>>
 endobj
 11 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/LAYMNS+Sora-Regular/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 12 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 864 1 1 674 2 2 610 3 3 720 4 4 596 5 5 773 6 6 954 7 7 269 8 8 216 9 9 799 10 10 658 11 11 780 12 12 867 13 13 832]>>
+<</Type/Font/Subtype/Type0/BaseFont/BZXQDF+Sora-Regular/Encoding/Identity-H/DescendantFonts[12 0 R]/ToUnicode 42 0 R>>
 endobj
 12 0 obj
-<</Type/FontDescriptor/FontName/LAYMNS+Sora-Regular/Flags 131076/FontBBox[18 -48 864 782]/ItalicAngle 0/Ascent 970/Descent -290/CapHeight 730/StemV 95.4/CIDSet 36 0 R/FontFile2 38 0 R>>
+<</Type/Font/Subtype/CIDFontType2/BaseFont/BZXQDF+Sora-Regular/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 13 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 864 1 1 674 2 2 610 3 3 720 4 4 596 5 5 773 6 6 954 7 7 269 8 8 216 9 9 799 10 10 658 11 11 780 12 12 867 13 13 832 14 14 639 15 15 549 16 16 431 17 17 562 18 18 507.00003 19 19 699 20 20 305 21 21 699 22 22 585 23 23 978 24 24 626 25 25 657 26 26 785 27 27 553]>>
 endobj
 13 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/XMGKBO+Figtree-Light/Encoding/Identity-H/DescendantFonts[14 0 R]/ToUnicode 40 0 R>>
+<</Type/FontDescriptor/FontName/BZXQDF+Sora-Regular/Flags 131076/FontBBox[0 -214 908 782]/ItalicAngle 0/Ascent 970/Descent -290/CapHeight 730/StemV 95.4/CIDSet 41 0 R/FontFile2 43 0 R>>
 endobj
 14 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/XMGKBO+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 15 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 614 2 2 378 3 3 338 4 4 232 5 5 851 6 6 543 7 7 587 8 8 546 9 9 580 10 10 510]>>
+<</Type/Font/Subtype/Type0/BaseFont/XMGKBO+Figtree-Light/Encoding/Identity-H/DescendantFonts[15 0 R]/ToUnicode 45 0 R>>
 endobj
 15 0 obj
-<</Type/FontDescriptor/FontName/XMGKBO+Figtree-Light/Flags 131076/FontBBox[0 -212 795 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 39 0 R/FontFile2 41 0 R>>
+<</Type/Font/Subtype/CIDFontType2/BaseFont/XMGKBO+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 16 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 614 2 2 378 3 3 338 4 4 232 5 5 851 6 6 543 7 7 587 8 8 546 9 9 580 10 10 510]>>
 endobj
 16 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/YJUMQJ+Sora-Regular/Encoding/Identity-H/DescendantFonts[17 0 R]/ToUnicode 43 0 R>>
+<</Type/FontDescriptor/FontName/XMGKBO+Figtree-Light/Flags 131076/FontBBox[0 -212 795 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 44 0 R/FontFile2 46 0 R>>
 endobj
 17 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/YJUMQJ+Sora-Regular/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 18 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 859 1 1 689 2 2 594 3 3 700 4 4 600 5 5 756 6 6 920 7 7 262 8 8 228 9 9 795 10 10 640 11 11 789 12 12 849 13 13 831 14 14 590 15 15 536 16 16 426 17 17 410 18 18 308 19 19 968 20 20 606 21 21 676]>>
+<</Type/Font/Subtype/Type0/BaseFont/HCNVRZ+Sora-Regular/Encoding/Identity-H/DescendantFonts[18 0 R]/ToUnicode 48 0 R>>
 endobj
 18 0 obj
-<</Type/FontDescriptor/FontName/YJUMQJ+Sora-Regular/Flags 131076/FontBBox[14 -42 884 776]/ItalicAngle 0/Ascent 970/Descent -290/CapHeight 730/StemV 95.4/CIDSet 42 0 R/FontFile2 44 0 R>>
+<</Type/Font/Subtype/CIDFontType2/BaseFont/HCNVRZ+Sora-Regular/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 19 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 859 1 1 689 2 2 594 3 3 700 4 4 600 5 5 756 6 6 920 7 7 262 8 8 228 9 9 795 10 10 640 11 11 789 12 12 849 13 13 831 14 14 590 15 15 536 16 16 426 17 17 410 18 18 308 19 19 968 20 20 606 21 21 676 22 22 379 23 23 575 24 24 262 25 25 640 26 26 559 27 27 612 28 28 544 29 29 628 30 30 560 31 31 689 32 32 573 33 33 689 34 34 848 35 35 286 36 36 547 37 37 504 38 38 576 39 39 614 40 40 637 41 41 791 42 42 689 43 43 640]>>
 endobj
 19 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/FZYWGY+Figtree-Light/Encoding/Identity-H/DescendantFonts[20 0 R]/ToUnicode 46 0 R>>
+<</Type/FontDescriptor/FontName/HCNVRZ+Sora-Regular/Flags 131076/FontBBox[0 -208 884 776]/ItalicAngle 0/Ascent 970/Descent -290/CapHeight 730/StemV 95.4/CIDSet 47 0 R/FontFile2 49 0 R>>
 endobj
 20 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/FZYWGY+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 21 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 607 2 2 402 3 3 379 4 4 262 5 5 872]>>
+<</Type/Font/Subtype/Type0/BaseFont/FZYWGY+Figtree-Light/Encoding/Identity-H/DescendantFonts[21 0 R]/ToUnicode 51 0 R>>
 endobj
 21 0 obj
-<</Type/FontDescriptor/FontName/FZYWGY+Figtree-Light/Flags 131076/FontBBox[0 -170 824 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 45 0 R/FontFile2 47 0 R>>
+<</Type/Font/Subtype/CIDFontType2/BaseFont/FZYWGY+Figtree-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor 22 0 R/DW 0/CIDToGIDMap/Identity/W[0 0 708 1 1 607 2 2 402 3 3 379 4 4 262 5 5 872]>>
 endobj
 22 0 obj
-<</FunctionType 2/Range[0 1 0 1 0 1]/C0[0.99215686 0.9019608 0.85490197]/C1[0.95686275 0.8117647 0.7529412]/Domain[0 1]/N 1>>
+<</Type/FontDescriptor/FontName/FZYWGY+Figtree-Light/Flags 131076/FontBBox[0 -170 824 790]/ItalicAngle 0/Ascent 950/Descent -250/CapHeight 700/StemV 71/CIDSet 50 0 R/FontFile2 52 0 R>>
 endobj
 23 0 obj
-<</ShadingType 2/ColorSpace/DeviceRGB/AntiAlias false/Function 22 0 R/Coords[639.86273 1214.204 2180.1372 1485.796]/Extend[true true]>>
+<</FunctionType 2/Range[0 1 0 1 0 1]/C0[0.99215686 0.9019608 0.85490197]/C1[0.95686275 0.8117647 0.7529412]/Domain[0 1]/N 1>>
 endobj
 24 0 obj
-<</FunctionType 2/Range[0 1 0 1 0 1]/C0[0.61960787 0.31764707 0.20784314]/C1[0.45490196 0.13333334 0.007843138]/Domain[0 1]/N 1>>
+<</ShadingType 2/ColorSpace/DeviceRGB/AntiAlias false/Function 23 0 R/Coords[639.86273 1214.204 2180.1372 1485.796]/Extend[true true]>>
 endobj
 25 0 obj
-<</ShadingType 2/ColorSpace/DeviceRGB/AntiAlias false/Function 24 0 R/Coords[1764.6234 1359.3125 2165.3767 1590.6875]/Extend[true true]>>
+<</FunctionType 2/Range[0 1 0 1 0 1]/C0[0.61960787 0.31764707 0.20784314]/C1[0.45490196 0.13333334 0.007843138]/Domain[0 1]/N 1>>
 endobj
 26 0 obj
-<</Type/Pattern/PatternType 2/Shading 23 0 R/Matrix[1 0 0 -1 -660 1600]>>
+<</ShadingType 2/ColorSpace/DeviceRGB/AntiAlias false/Function 25 0 R/Coords[1764.6234 1359.3125 2165.3767 1590.6875]/Extend[true true]>>
 endobj
 27 0 obj
-<</Type/Pattern/PatternType 2/Shading 25 0 R/Matrix[1 0 0 -1 -660 1600]>>
+<</FunctionType 2/Range[0 1 0 1 0 1]/C0[1 0.9411765 0.90588236]/C1[0.9843137 0.85490197 0.7882353]/Domain[0 1]/N 1>>
 endobj
 28 0 obj
-<</Type/Page/Resources 2 0 R/MediaBox[0 0 1200 800]/BleedBox[0 0 1200 800]/TrimBox[0 0 1200 800]/Parent 1 0 R/Contents 48 0 R>>
+<</ShadingType 2/ColorSpace/DeviceRGB/AntiAlias false/Function 27 0 R/Coords[-32.93108 1821.3514 1312.931 2258.6487]/Extend[true true]>>
 endobj
 29 0 obj
-<</Type/Page/Resources 3 0 R/MediaBox[0 0 512 512]/BleedBox[0 0 512 512]/TrimBox[0 0 512 512]/Parent 1 0 R/Contents 49 0 R>>
+<</Type/Pattern/PatternType 2/Shading 24 0 R/Matrix[1 0 0 -1 -660 1600]>>
 endobj
 30 0 obj
-<</Type/Page/Resources 4 0 R/MediaBox[0 0 1140 420]/BleedBox[0 0 1140 420]/TrimBox[0 0 1140 420]/Parent 1 0 R/Contents 50 0 R>>
+<</Type/Pattern/PatternType 2/Shading 26 0 R/Matrix[1 0 0 -1 -660 1600]>>
 endobj
 31 0 obj
-<</Type/Page/Resources 5 0 R/MediaBox[0 0 560 380]/BleedBox[0 0 560 380]/TrimBox[0 0 560 380]/Parent 1 0 R/Contents 51 0 R>>
+<</Type/Pattern/PatternType 2/Shading 28 0 R/Matrix[1 0 0 -1 0 2360]>>
 endobj
 32 0 obj
-<</Type/Page/Resources 6 0 R/MediaBox[0 0 1500 500]/BleedBox[0 0 1500 500]/TrimBox[0 0 1500 500]/Parent 1 0 R/Contents 52 0 R>>
+<</Type/Page/Resources 2 0 R/MediaBox[0 0 1200 800]/BleedBox[0 0 1200 800]/TrimBox[0 0 1200 800]/Parent 1 0 R/Contents 53 0 R>>
 endobj
 33 0 obj
+<</Type/Page/Resources 3 0 R/MediaBox[0 0 512 512]/BleedBox[0 0 512 512]/TrimBox[0 0 512 512]/Parent 1 0 R/Contents 54 0 R>>
+endobj
+34 0 obj
+<</Type/Page/Resources 4 0 R/MediaBox[0 0 1140 420]/BleedBox[0 0 1140 420]/TrimBox[0 0 1140 420]/Parent 1 0 R/Contents 55 0 R>>
+endobj
+35 0 obj
+<</Type/Page/Resources 5 0 R/MediaBox[0 0 560 380]/BleedBox[0 0 560 380]/TrimBox[0 0 560 380]/Parent 1 0 R/Contents 56 0 R>>
+endobj
+36 0 obj
+<</Type/Page/Resources 6 0 R/MediaBox[0 0 1500 500]/BleedBox[0 0 1500 500]/TrimBox[0 0 1500 500]/Parent 1 0 R/Contents 57 0 R>>
+endobj
+37 0 obj
+<</Type/Page/Resources 7 0 R/MediaBox[0 0 1280 640]/BleedBox[0 0 1280 640]/TrimBox[0 0 1280 640]/Parent 1 0 R/Contents 58 0 R>>
+endobj
+38 0 obj
 <</Length 11/Filter/FlateDecode>>
 stream
 xœûÿÿ úû
 endstream
 endobj
-34 0 obj
+39 0 obj
 <</Length 435/Type/CMap/Filter/FlateDecode/WMode 0>>
 stream
 xœm’MÚ0†ïùÓƒ%ö@ã„À„v‘rØ-«öìZ"¶å8ş}eÃVUIôÌ;ö¼3öíı8’æ„óÅw8˜Ñ	œ×/ÍÛ1ö¨ı+¢D9©Ã¬3b@u»oµòc­×Qâ”ó¿”g¼(ı•j@=ŞôcŸÊ_q3
@@ -7377,7 +9012,7 @@ xœm’MÚ0†ïùÓƒ%ö@ã„À„v‘rØ-«öìZ"¶å8ş}eÃVUIôÌ;ö¼3öíı8’æ„óÅw8˜Ñ	œ×/Í
 ê¯Z¥şèÎ‚ú[•qTi&aha7îIŒÎ¡öq5â/	óWï;f§â—sÚó@oÍûE
 endstream
 endobj
-35 0 obj
+40 0 obj
 <</Length 1968/Filter/FlateDecode>>
 stream
 xœ•–mlS×ÇÿçÜÄ†Æ$¹!¶Åoñµ‰_’{íëØ&NlbÀÄ† ¥„¼9±C»‰¡›FÛU‚UšÄ†ÖS&µë—ª“ö¥S¥JÖMıÀ¾MêÔiR·I{Ÿ´ujå±=İã0°~Øµ|ïs|ó¼üçc »ñ8t¦³>ñÒİoØ0³´rmÑık pĞò¹ÙÛüÍÚn r>Ÿ›Õ^hı) M°çWË[ı×[^´% çVŠó³{Ûù³€ö ïêìV	&ø í¿ ˜×fWs™­°«à¶JÅò›×"Ç€¶[ ¦ĞB»ˆ­ }p¢ñ$Ó‰M×@À—vÆé‰>Àk{¯®¸ğk ·•9R¥Å;8P,Ô§èg -`ä-|Ÿ…·,ûµ(¹YÛz‡ûàşH˜Kîz•è¸V«—
@@ -7390,45 +9025,56 @@ Yªƒ•
 ›¹ªÖX™UüÆ0Éä2Â0?EGé;Åê¢ßã~¼¬—¼ÿÿUê^Rß†øÄ;©î Ê?oœÅ¤§	q$Ñ‡IŒc.œC‚PüB»¹V‚Ààf4
 endstream
 endobj
-36 0 obj
-<</Length 10/Filter/FlateDecode>>
+41 0 obj
+<</Length 12/Filter/FlateDecode>>
 stream
-xœûÿ üü
+xœûÿÿÿ 	ëî
 endstream
 endobj
-37 0 obj
-<</Length 404/Type/CMap/Filter/FlateDecode/WMode 0>>
+42 0 obj
+<</Length 469/Type/CMap/Filter/FlateDecode/WMode 0>>
 stream
-xœm’Ooã Åïş³¤ôÇI»E‘Z§–|è5ÕîÙI)øo¿‚ÁéªêÁ¶~3Şûñ¶Ÿ?HsÀy}Ëá½ÀyóÜÛ‚±ã€:¼ J”S×¯Á:#<hº]§U(ë´8'Íw’G<)ı)ˆĞŒ>˜¡`ìC…3®aFH™ “¨ƒ
-à7c¿Ñyeôª‚±'-3Äp¾(³”oÎˆ=8*-]v‚Cô-ªH%B¦ôCoÓâıÅ:}4P“J6+ Êw<)Üf)ØH<RçÕItJŸ`6…ı¯¹­=c	<UQËô-ãğ/ı€Pæ¯Õ<%TŸ¥‹Å¼AùçÙÈ	*Š(ŒDo{®×',6œs¾…MÛ¶í6:~éW5-;ÅßŞ%yµ…ç«z›hA´$ª‰DËDËÑŠ¨"º#Úİ'Z<ı$âD¿H™ıÈ!÷‰²CCÊ¼Ëè>•óÇã¼¨CÒoLÇÏJi¼Şkl\•t‘¦;éµı¦Ãêë
+xœm“Ooâ0Åïù³‡HôÀÆI€´!µHúG¥ÚC<ĞHÄçÀ·_ÙÏĞjµ‚~g¿yñ$şõ¶Ÿ>J}àiş[Ğ;z4OËçºâx£›±ce_˜%ËkuXRot3°¥r·Ù©ÖFq¼SÍy”|ÕüOòÄ§V}œ•ã`uÅñGkÏ¼¤	È÷D;ÉÊ¶öBâ.Šã?l†V«%¥Qo•,uçš¢$xPòft³gKÇVIœèà|£4#Ù666]İûÍûË`¹Û©£¦*9öAID”¼ó©¬¹ĞÄ7vG’¨¼É¦U'š\›ıQÜ}f×$	¿ÊJúÿÄ…©;¦$¾­†””~/}\z$ŸÏZ^!E‹–<ôuÃ¦V'VB±¦UUUÕÚ9şSÏ
+l;›¯Úxyº¦•ó|í)Í@9(Í<Íæ 9(-@Pá)Û‚îAô eğ{„C¨=‚C	e8e*@[OEPV œ™º D)ò äËĞgŠ|‹ D¾E	B¾¥È7¯@È·§ _Ü‘/¿!ß,8 ß¬ôWîÀ]’›ÅÛT4£1¬¬E?î¾[Å·™îuïvùŸÿ®ß•£×ê/ƒ. 
 endstream
 endobj
-38 0 obj
-<</Length 1677/Filter/FlateDecode>>
+43 0 obj
+<</Length 2675/Filter/FlateDecode>>
 stream
-xœ–mlSçÇÏsm'Y!Åyq`ƒÄöMC‚øÆv ÈKCš¥^(qç­!$°
-¬*/}Ñ´¨Et›¦M›öÒm›¦Šµh›„VMİÄ2©°jÒh%Æ‡f¶agº×7,@·{®®ïß÷9çüÏó?ÇGF 9œ@aMW·?Ğ½u¸ôLî_ûÁOû`Y;­ûÚ/¿Ö 4:eGä×ÁÚ”œ™+;¯t‚u
-¨HÆ²¿•u¬ßŠÆæ¦ÈGë¯ çdì`¼ï“S`½Êß¦Ó3¼/¼shÀ"#â"Vge/ĞyŠçˆ¬X—!±ÚÑODº"Í¼ÿ’ÊoÒ€åÃşU}O:ä‚Î‚…Ş¥÷”%—ÏQ‚J9”µ@(XãQİ¶Bµ&ÒGaaÍ–ÎÊ
-j…V»Ë^æ²»ÄLØëõºK7öy;CÚnïÆÎZ—ø|ú%ùıTRj©‹}nµÒ¯úÚ+½-•Ù•MåR¿¾¦4Ü¿¶U^AùÒ]ùy*°º= VàphÎ_^îñ—ùÕ­°ÀQTT,õtDwìLË9gk}M‹{gó±ã;g÷tÏí<·¡®rSíú@hGähãSgò6o»‹«KÊı6kÎ¡ı-ñpıXk±V²¾j½[³Øl¡¾Ææ±z$E Ûå
-Y Ù5»º
-?N¦ß5òPj^î?~…(È_È[†UqÆÎ¥hù†jzÚU>L&EÕí7şšæjyÓYW~õÛ½'[ZOôÊ[)—hH_[œvÖ—yêÇjÆ÷¬Ù;Zƒa½™Ç<™áPƒ®BaŞÑs¢=ı#Qş­Ø%R¹9›ss Éù‰\ ‡Õ åkBUŠÔ°»ŠòşqGğÊµã5¿snŞJİYs8R/^Ó}…Î­ôË“5_Ë×ìª½HQ•°=zí'y?~÷BŞ»/_Ï—éñVÊ#2í7eêeuÀï¹ŒZP+¬»tù2ÿÒ]EÈ{”éöÉ`°¦Aêú©>©ºseaA±Ô¡°–+Å›ƒÉg7UDÏ|µ7g>;ÜõÔnØPÿLíÓ‡VÍfßWò[¦Nos4hl=¹/Ğ¬–5õÕ†úš={Û"§"úÙuífå-
-Ya£&–$Ë®ÙßOVl))ÙR‘<Õw²©édßıäíÜ[#[]/lMt¬éHl»­AÇÒ]ù¶\  ,OĞ®Ù—T‡6›poKz;kÃåÉÖóù‘ÄÓÍ5]‘ øYºóÀ…ˆ©j\0êa×„¦§ 
-5l~$4WÁ—?NßpÈ…Ô¥<y4å‘Cy©³HC¹2y›>E»Òé¿J›MÑ»ã»ÏÍÇª«ö¿ôlÿkÑìù¬Úg†»ëKÜ½á¶Éuë¾ä¿rB$ó·?ÿb›£ùôøöÖ/öøw•–îì«İÖ¿KİV=ıó+­]bıø¸Ş	ºšT4~øOnı;ŠrGŸ²ŒÌÏ¬¢?,]HÿÅ²hÑç¤M·5–€Ì¼±ú–.¤ÏZ—çÑƒ•«ôÓ+¯P.(’ï•=D+yÊU¢b5uÜ¥¿|…¨²Še¨²?°3|•_ó‘Èe¢JT‰1/~ nÈUnr©Æ²œÉCKÿ¾š+(Kğ:˜XÍë&–äò+øxËÄÖò¡‰­|–šØÆZQ`âlŠE¥‰sh»Mü!‘4ñ*ªÄ;&^-ÜbÑÄ¹„»H0Å13Æ£Ìà$@ÕÔá¤‡Qâ8é&Áab8ÙÃaŒgĞ°mä3ŒûÓ8ñ1f˜bšzüøaÌ°8Â >Ip?ÓfÄÍÌhå›aL2ÃÆ¼Og„#Lã0|T×"t¡™-l7?bıŸÜ~¿¸‘ó˜Áæ\õ¿EÚi|N2`hàyœ´˜¹N³Û@1ã¬1#âãö•8ÙmÄãÏ†M§á5HŒ!bi·¬Ä4>‹æc’¸Á—ñÊøÌ×ÿ²×«:fTk9ûL…‡™aÖğÒk±Ğ3$Î$ÓÄÂÉ&2´sÜ™şh£']L¶+#w<AWàQå«ñw¦ß>w9›G‰1fÔc€	cgÖì/}Wçmd¯g¨Çù˜¢Ó½>eªªg1Ï¨ø~ºh¡ãÿô2æ—¾–.xd˜“HÿG˜ ^J©Â‚Zªõ‰ûo«eö)
+xœW{lS×ÿs'IˆãG
+äaû&¶;~]¿â¼ã8nÀ‰„41â$Î;MBh£«h PJ×©B-£ÕöÇ¤­]Ûuk§‰±uÕºVÕÖuY7h7‰¶‚2©LkWlO÷Ú İşØ¹º÷|¾÷;ß÷ß÷: Áä;Í¶şşa §ôŒï¾öbëS n YF#á¡uÏıúy@ò: çèh$œÕA_$7 ”NÌÌù×düÈV˜†U\ñ,}€g"<7	5ê€ìßPEÃ‘¾/ÙW æóÉØô}“¾ä} í 'ĞGi€M©™ì„4bÕ8Ä6›Àï@G°Ã‡sÀ×”y+ñW@ôºÀÿ8ÿ*é2¯DèI¾ËH˜<l@)Xè€rgs:ìZV#V°v§“³)•
+…\,Îtef:8E†T--WKÕdÆ¥×ë5e}úv'·Q_ÑîV“íı‰#ô…øåâo_?aÒ°F3kÚdÔ·³Œ-:Êî>
+bêoœ¯¥ ]ò*İO¯Ádh´Z'W*9›“×¯Óiµı¬]Ë$VÈ•……%”7‡t†·.ªü{«¦Ù×86ß<»¹s®y±¸ÚXé.²9;hº÷°¬~ÂWìÒ”XKufq†äş­—gÌ_Â•YŠ4œH,vö5ùÆ< (è&º™ 'å¤Ä¡V|¶”x†ÚéıñãtÇü<„ úKzQà*Iñ©N& Æ›­eYÇMÈØĞ±\zær¯êªUªjİ«?ì9Ğê_è¡ãjRŸ8}Zå)×zTûì»7çoµ"ACQÚ5X›ÒÁ:Ô
+’¾C‹r²)ñ2±&Ş!^º×ÎÍ×Ü1ÌÍ ı‚.C‚\€“q„e
+Yãr©¾ú„àäŸ¸yû{ª*¢7ò‹é>¥2şÈy~-áu3ıt9­UÆÉ8)+-dXÆ%¥à§o+xã±2ºœ—âZ£	=ù€ÆA5€?à€spŠêÓgÎ€Àœ¼Êzå¼‡MÔá°×SŸBÖDYMUÈK(gsº¸<J\ê­4„w>Ş#9åêr8»ÜÅÅmî­÷çÏîş¬uòP²åĞx“ÿ@·ÍÇ–·ô¹}>í–¶ƒüŞyìféE(°p	>¹Ó%™RNúû%CMiiaé`ß––}7–.=¨©í¨U?Xäbu—x ¼JÏÑeÈ‘VërÒ• åI±˜¨¶-éÛİ®vİ’ÿ¨¬ãØ.òbÂgòZ¢}×±4ªº,øCÊ7%¬Kú”pjù·?K¼­‘Óåøéú@\K‡
+â‚
+È•ÓkĞ¢ò°[Ÿ•b1ÃGÇv[-;ôöŸ
+eÏtoîô”jê{\mÑuë¾e>»@–d{iSúínğ?Üeö–•5÷¹ëú½luúgıAR´{7	Şä5j¢*(„ÌLíÜ&l›up<$kçÈ¢»¿n1º¦²«AúĞ~R“ø¹­¦ŞAšâ—.oºy)šä5J¨‚'€w{r²Bj™­T
+™-Ÿ|˜™gÜµ¶š*§eû€{°qè!fÚ­F‹ÎhéŸ¨Ù-İÕUd*+İ ÊÈÈîjut=ÛŠôšë‹22²»ÛœA#($É¯Èú3ä ?]]d#Wr\*‘j6…-ä 1è·%ÈB¦nG\I¬ÑfÉ¹áa€$YIÕ´¹ò(
+Ñä’qLe]NÁ2œ¬a¸X·>óäáïå{¶{7Ï<ûüÑ¼?»V]L­ñêÚTG£T¿Ê#ÁáCò&éæ³ÃåP+8òÄ‡û÷ƒÂüœÓe¬Ka´ÚËºØyTÇœP[4b±\©$–êşVm¹w—§1ìa*£÷0õuEKEe‹¾Ê§Óû
+*‘…g8`pE;-d*®½Üsí-÷[ô–&ÖĞ1Ú^™®øhuÅcœ¢{ñw„º05:
+Š`ÒMOPÖñQX(å:ŞºªPÈó(«Ñju…RÙJéã+´B®T£RQİpƒg‡·ŒõîôÔEêEÆ'ª¼Z­·ªÂg0¶¾I/F:']•ˆGQi7p{¶yOƒ1h³e­V½¹¹ŒïeÉÚ–|‹GMáP+hÛÓ££<šA€9J-Ğv§úTºQ¬PRVj×jÄ·æ`4»²³^ÜĞYÁø¹Ë°hï÷ğ7-ıtk¬º:¶5õL¼E¼\]ƒ#ñ«•åÉ«´.C{«S¥+>«gê\:µC­ÈÔ­ê—ÄÖµ¯ñˆ¿®¢FÕZWR%mú‡$qüå_í2ãúÎÙÆÆ9YãfGS©«ÌéËÏ|NºïäsyâÌê¡¦Ü†±>É+4B?‡fxÒzíN§Ëa¢7;#ß˜©È‡É­ ‘	‰&$¹·ká^•[[lŞà›mÛ8ëÛ`*ÑV—úºMÍe¬×TÕ\VÖ\åñ¶Ly[äÎ!ŸÉÏåæäVÖêš{«ªz›uµ•¹9¹v•oÈ¹·Èp9Î"Òk5[Mf‹Ù*TŞäz…^Äz¾+ò¹ROvJïJ´¨ùÒûduo½Z]ß[ıäÒà©«uàÔ`âË%Ñ!¶ñ>‡ë¾zÕ!Oä€OÙ¼0ZOÿ/N×ôµ«£”ï…¡%9©áÃt~?Òğ§
+<ñå+»v­­ı'æşõŸE#³ÂœYø~òXâï¢ë"ş\'æy…A€Ôù(Ã”<–xTt}åüts1ıè¡g¡£(¤ï"D»b2PÀ¼ŠÉE5> ˜R˜éI„˜˜A„˜F˜éÃğÒrhÈ!¡6HÈ×àèk0+
+èkÒ6€yA:…rúŒŒ!ZÁï8Œïâ7ø”d’rb!2B“Ÿ·i5Ó	zŒ¾DÏÑ“Ï™íÌ)æw¢2ÑÑ`‡"Ô@´²»Ûÿ;gÁ€ˆ$ Ò4ANÓyø~šf`ÂKiZ„{ğqšÎÀzü;M‹q‘§é,”cš– …lLÓkà$Ki:òzšÎ%r=MçÁÉ(áE“Ø‡)Œa£˜
+6X`E5TèÂ("P¡1L!6c
+1ìFƒoöb£Â÷i¨ dÌ`ÓğÀ3F0&pìÅ LD0c:-±
+sµúÍ0bˆb7õnE#Ø‹q„1L°W:D|¨¹É[u÷-Ûoßˆ`ó˜ MµJê“Ô,<£0ˆaThMÛ:ö$ŞÍo„
+ycøHàiV"Œ!„ïÂn‰i˜0p—4¢ˆúR«Rkf…ëñó^¼µb}ÊÃÃ˜Á¬°Š÷yŠƒ·tD1† Â^D1$`§t§â£¨Ä¤À»Zrà6	<w"o…I¸SñöMzUé·a<€0Æ`\ø2›/ş+¯·	[z¨îBtƒB¬O¦Qå­‡IğøÌ¢ÿs•Pù‘<Ûµ ]İø±pÁ=Ê`´àà†•èA7îCòáGhÆf(±:˜ÿ ş>j
 endstream
 endobj
-39 0 obj
+44 0 obj
 <</Length 10/Filter/FlateDecode>>
 stream
 xœûÿ øø
 endstream
 endobj
-40 0 obj
+45 0 obj
 <</Length 391/Type/CMap/Filter/FlateDecode/WMode 0>>
 stream
 xœm’MOÃ0†ïıæiFÓ}²iš46*õÀ‡‚s—x#ÒšDIzØ¿G‰Û‡¶zì×õ;ìæu?ÜHsÀáøÃzÓ:ÃíSm3ÆvF´êğŒ(QöY¿ëŒğ`[í*­BÆX¥Å¹•Økş“<àIéAìÛÖÓdŒ½«pÆ%( ÉTuPáü6cìWF/¡È{ÔrkšhÎgy×òWgÄ•–®ë‡Ø7+F •¥·hj›Š÷°©ôÑÀ˜T²µ  Ã“òÁ]`Œİ‚Ä#e^œD§ô	½Ù_É}kí£Ià)ŠZ¦oÿ\7ywàk´;%?¡÷‹Åîùç“‘=dQ‰ŞÖ]­O˜­8ç|«²,Ëuì(şæNe‡£øª]’kXq>¯Í'Dc¢Ñ$ÑlA4%ÚÍMfDsÊÍ‰î‰¦D¢’hCT$³«h;nç:'Ñ:‡:¤å¤¡Ä	(×-[ccUzÒõèoZ¤—òVâÎ
 endstream
 endobj
-41 0 obj
+46 0 obj
 <</Length 1555/Filter/FlateDecode>>
 stream
 xœ•–]l[gÇï{b»ÙœdnüQòéØ©]7‰íúÄvâd‰óå|9‰óÙ°´ë²Ø©C“ØMœ6]MâfbBššT¢ã&®¸ $¤"U€EBbišb“Ö›	!ÂZç sìge¼–Ïù=ÿÿó¼ÏymPÍ«(<7·]ù¸ù-àğÒÕí[›ïÿãîGÀ#¨z&›YO»7^ûN‘l6³nZ3ÜChÏîÊ_!toç6Ö?7}ßšvÖó<G?œ»ë;™Ô™ÃŞå0ŸÛ/ô>xK@u¥J@~]®Ó¥»x‘è¤bİ…pûñóìÜì÷©qe”ŸAù¾©ÙÄ‘¼§±£ I¯È—;
@@ -7438,51 +9084,55 @@ OØâ«aÕ¦ÚÜ«&'ê0…œL]¼˜zóMßY³£¾µá¼99&Îß¹3^ü‹Çgª²Ôh™ ÆÅÇ˜Aµ¨¶HDµ¹ŒF›%‘j¹Òİ9ß-
 ü,!‘,cs®.ñÕ2®%"ï2B<·Øc‹«d)à$D!œ,‘%ƒ“„n-°GFN±G/‘aCâ€Yrì±“sz¦yö‰ ÀU¶t^ÆÏ9vÑy¯‘ævÙ%Cš[Ø<Áè{JAò‰Ş2\å€mÖÙ#„Ÿ ®¿Yæ˜eŒ¾ÏDwUD¯èöÙ"Ç®^ûãøÏ+«v2}Bõgkş¼êş[¿Öß-½c	_ëå"96)pS¯G«µä±Íz}=“vIë,N½·šï"“$q2G^÷­Ìœ<‘¡çSÕ_À¯ÊNò>V³ÎÖÙÒ»ş2Ûºåfy5«Æ;Ä¼Äp>Õmî´¬›e}'yüú,•úıÿG•Ï„ã;ÚïÊÿX5Ú¿&.²L’>¦˜`Q!ù“é`w+¨£ÿ¶¸c
 endstream
 endobj
-42 0 obj
-<</Length 11/Filter/FlateDecode>>
+47 0 obj
+<</Length 14/Filter/FlateDecode>>
 stream
-xœûÿÿ úû
+xœûÿÿÿÿÿ âì
 endstream
 endobj
-43 0 obj
-<</Length 443/Type/CMap/Filter/FlateDecode/WMode 0>>
+48 0 obj
+<</Length 538/Type/CMap/Filter/FlateDecode/WMode 0>>
 stream
-xœm“M£0†ïü
-ï!RçĞ%¡-ìTU¥(‡ùĞt´{¦‰ÛE*	
-áĞ¿J:«Õ =¶cûuûö~\>)sÂåê;‡Íd%.Ë—vH«ŒœzÔîQ¡š½ãkäˆÊ¦jtçÆ-¯“Â9æ!ÏxéôW€¯å4:Ó'Œ}vîŠ[XBOĞ(Ô®s7à	c?ÑÑ[	c­JÓûæÆ$5 }·FÑÁ¹ÓÊÆJpòu‘ê¤‹Ş²o‡pøxö>XQ”š†	 ~à¥½Á"4ö 
-Ïäy³
-m§/°˜›ıËyœ†áŠ¾IàÁŠZ…oêÅ¿¶=Bß­Q%ˆ/ÓçmÀ˜ ıõbÔ‚Z”Fá8´m«/˜ì8ç|»º®ë½¯ø?‹ÇNgù»µ!\ìaÇùfµ”­‰VDÑ:ĞzC´!D9QETÊD?ˆ8Ñ#EÆzOT!ú‰b…’"c–Š¨ :ª"Õ
-Ê)ü 8/Hƒ }i¤/$"}9u-H_³¾œÆçåê÷æ~ƒr²µk®ËßM§ñ¾ƒü©ğ„ÅÿOoõ%Ø °
+xœm”Moâ0†ïù³‡HôÀÆvÀ¡!•Hú¡RíC<°‘ˆ%Î¿Š_ÓV«=”êñŒ=ó˜1ñ·ãôÉ4'¦?½sß]ÉÓísÑFq¼kÊ¡fë^˜›{´_RÛ5eÏ¶‡İÁV.Šãƒ-¯ƒá{ÎÿR6|©ìWÂXƒ¶Cïš:ŠãÊ]yI,ï‰†­«ÜÄCÇ¿¸ë«Æ.IFq¼·fÛÔcs}”„”¼uMydGçÊš.T¢ÓX7’ŠLUº@ş³¬‹Öo>ŞzÇõÁJ‘e†6d%ï|©z×İhâ{ ÃgD^;Ã]e/4¹7û-xÚöÊc“$ü*[ãÿ'£üKQ3%Aøs5X’üZú¸µH~?7æ-–á¾-Jî
+{áh%„kZåy¯ÇŠÿÄg)¶ÎåŸ¢óérM+!æéÚ“Í@)HffsĞ$A´eÔ´ 	Ğ#2C½'T±(TØ"3œ²e ½§] ÜS†3åxBdpğËà á§AğÓèZÂO‡Sà§sü´ÁOÃ]¿-~]Køeaü4üdğûà—…ü²~F
+~z
+~¸A¿÷¢‚*(øepWğSpWğ›ÃVÁ/ÅM(ø¥èE…ï/ô?ÛUÁoáG/ÌØ8„ã[ûœúrè:¶Î?5?âã<W–?ßlÛ´ã.ÿçûıwc¤×ü/~\<š
 endstream
 endobj
-44 0 obj
-<</Length 2216/Filter/FlateDecode>>
+49 0 obj
+<</Length 3608/Filter/FlateDecode>>
 stream
-xœW{lS×ÿsÛ¼±R–Ø¹‰yØ¯ŸqHˆí8/çMŒç˜,vì<Ü„xÄ`¢<ÚŠ×@«¦
-!TQÔJÓ61Ô?˜ÖNHCÕZU£“&Æ²ŠjS×i‹ªîÑÍÎto(n“v­{ïO÷|çû}ç÷}ß¹×  Öã(8hF,¶‰·;§ |ÀÄôÜ¡)õ¶Íõ ÙÈß›IÅ“Û®şô ¸À93“Š+ûé÷å 53óÙƒÎ÷‹®J;€ÈÜÂd¼tsÉ@y€y>~0#n Ê7h÷ÆçS±¿›” ÜJfa1KM6¾ ?³/•™‘Ÿ9	lÚ@í'çQĞS4 ·p'ã°‘xäxXz!®Nt5Ğß›À?)÷nş »Åì¿-Q]£¢«w8Â)ñªÀÃ Ô:›Óa×óÕr5ow:›F£V—Êå
-—BáÔE*ªV§Ò‘çLMV“É0v5Yƒz}·³œt„ò/Ñ×s¨+÷ÎŸ^tšLWƒ¥«Îè¯SšüR1÷b(t³ıëçNú6@à^]¡KtV ¨Z¯w¥`sŠüƒ^ïXãçíz1 ¹ºTSVVIÅpÈî±£?ÒéÛeìïŠgÛ³}¡l{Bt;;ùÖC½óŞ®c%-i¿Î×`h«mô*Ê™QÒãNùV£~ol-RÈ…Q¯¦ uÓepP ‚JP‡Nı÷Dş&­¤ßÉ¥é±HÒ ½Jï1«Ê‚¶‡¶ç%ãÓ	ÿtñ¯yî–ÙWSã3ßº>xĞç_¤÷rÕ¤#ÿc¢Ü­÷××ûakr`Ë@Ò
-c¨âØ€ÍŞ¡SéL'JI"™øóo‘]Îé#Ò‰o$Plè]ºŒuØD <WÆ»8—KW¶(^#›SŸYöêˆW'Î¦ËËsSË‘ˆÈÍ™é²ÄºUØ*¨xUÇs.UúØİ-¿:PÜ>ø¾’.ç·‘rzº@óuäÍ] A7€·p 8uwöğa)Ã£+¨3l¦‡½•Šú”ñfÊWSui%lN—PLÉëÉ³a£)|j"qfx]R¹3ŞÒh×éüIÿøÑâäú¡o•3Çwh|'æ|Ã#­CÆÆ¡t«7=lÿjï7{Äµ‹ÚEé=hÄlº¾<'
-• ºñª=Àóû«¢‡Z[E?LäÃ¦`}CĞöÌtn	ÎzòbŠ@[]¡?¢ËPKªTk5*B¹œœ|¡#a‰ù|c–Dàù’¾Ó1r#ß²c]ØÓJnå»b§û
-ÊÒè2Ë‰J ‚Ox—*ı
-YÔ–_ÉŸÕ–ÒåÜ‘úRNO•äæ@Eõ¸¯ĞPÿ?ô[S.çÄ¹6zjÒÙ´çù]cçÂŠ¤Âw{&:ô¦TËèsºšXÓÅ#ä…÷ÔéaMğøìoí2™Bi_ï×{õ®¥_ÿ`g©õà ]O½…¨uÅVb äü¢ÇA.8ò<äŒ'Ÿ%çùW?!S=LL-ƒÀ”z¼™ËxÖÊ¬“5ÖÉfi”z;wlîæĞ„=ÖÍĞ(ñ¸İÍ&KsxÆ“Üí¯r	µºZ¹\ÙºƒÚF3_YS$_×´õÕƒ¢xõsr„ŞÀFly4W‚Phœ†–İ–˜¥~<däÕ#”æ>­·„É/»ºÄ(t;ŠY~ÄOÔbœªXH6=]R=¦šöÏ‡Gó‚C€;ô>Sfk¡G9‡ 6T‹ëlâÂL\¿Ş¡­ªÒj«ª¨&÷Gòn(t¥º¢¢Z<%N.Kõ¨{Èé¤ín©xUa+şÄBMÃm²¶ãöº‘6YÛ.ÓÄN·‹]¨æ÷ıóÍÍóı…kş6	¶wöúó7×î °¯®P75‚ª¢î±¬¾YK¶w¤|¬ıÏ¶ËbŠ~Ÿ'¤×÷57úŒ²çŸ/±%šJ„Ä€Õ6ÖjóÛ£×˜Cë¬n‹	 Œ)CP?Ñı•T­.-¦†µî”HÉp0İ]«ïIé}mw:Ø2Úhõ6‡Í£%Ö„P"LX,“£;¢nOÔnzÜQ‡¨§X±\¼iûÚæ–ÏÀqßv¿‘M/±»¢ìÎêÙü}ÙÙ% rÑ–(¼#‹Ì«gó§dÖŞ¡7†(ı!ÜtôM¤iiú Û¹—‘&rtã>À=7=Š4§FŒBškƒ›ö#@ËÑH¾‹br1bG÷3Äè8ìô*Äo†6œÄËx©%Vb%Óä<yƒÜ¦›©¦è	z‰ş„şƒ3sâWŠ™I(0ÅqrlE›pˆl€Ëì©ˆ	”¸,aŠb¼&af¼!aÊñ;	¡ŸKXrR*a%*Iƒ„×!@z$¼NrNÂa%·$¼‰T“.†“ÓÀdpû0‹iÌ -l°¢	h±3HA‹,`âĞbû°€4R˜d¶íØ,fØø"´02Yd°ˆfX`Á4f™Å~$`Æ$0%8ÈĞ£O¦°€½ÈÂôw)Lc?æÇ>Ø`†•ı¼èÇ úÑïCÛÆ'¬¿ˆıñça¤XÌ³ŒMûˆ×ÿäÉÇ®{‘`,àYh”b]DCq¶Ö8óø´}´èaşfñ[fÓÇfM"$âOi·¦Ä"ÌH<åÍŒ½H1¾Â¬Âœ%öûoöbVgY¶Ö¢/dx
-Y,±YbÎb¤“Ha/‘BZìÇ^$™vZÆ]¨n„ Å 2ÌöQÏ¡Ç<ˆ
-<©|Ìì,ÔÛ—ñj¥§q@³,	Ì±‘%©¾ÄQ‘·CgÑíSŠ.b’ÕzFRUŒbf–ñiX0€ Bÿç,¶ß‰Çê%ØØ³¤Kü×0¢V¨ÀAn4¡Ÿ ŒİEƒb¸AVO^“Å¿³´–»
+xœXl[çuşşÿR¤,Û²H‰”¬È©+ñ!Q$ÅË7)J")J²(’¢¬G(F)êaF²K~6q'n'Îì6ëŠ4Î‚4H:£è·H]lY²Õâ"h:lË-p± A–®‚ÌqÓ4$‡{I9²nÀ.ÁËƒ{ÏÎ¹ßùÎùÏ%€2œ edØhz½wÀLÍ--½pÃ mÀöó3ÉôÎç~ş"P~	€m~~&Y¦?Ê?Ğ4¿¸zdşó²ÓÀ* /.,M'C×ûÅÀË â‹É#ËğâP¡ ÜŸ\œIü÷É ¢`Ö——VVEŸ–¼T™ [>0³</~ìPÅÇ#ˆ†ÉY” ô40Pø%“0“.l:–¢À ø§„{ğğGÊü"w]ô¿Íß£
+ºÆG"Äóo3„)Å]h ĞlåÌ6«EÍ6Šå¬ÅfãÌ
+…\^%Kì‰•“—HUÒf•TEÒµµ›t:s@Û×n
+ªÕı¶ÒÊ=A_È£öì•ß}Ó¦ÓYízc_‹ÖßRªókHíÂ7C¡Çó¿´Ñ×G~¦ë0%jµ•«R(8³÷¯Ñ¨ÕÖÿ¬EÍ$–W)ª«ë)›8H±Ã½¾=ÚğÀPrµ{u0´ÚR¶^ÖÛ14°èî;)ódü*Ÿ^ÓÙÜæ–HJçGüi§c&ÈzµêVë-‘ˆ¹·ŞŠZ€:èH NÊI‰U%ÿ,•{ÖÓïd3ôäø8d ú½*hÕôTWI¬Å°Õ,k½	›I‘ä'+7rÌeƒ¯©Ég¸|1zÄç?¥W³¤'÷7¤tLíomõkFMéHE$m‚HğP[Œc+v|°V•œ¿™TIå&şÜ+dœ®eÕãã¤w|œ¸ÇÇŠ:€şš®a¶áËT³vÆnWU×ÉódÇÌ§¦CÜ5·Š¸UüjúdMMvvm|„÷ÍèZÑk%WÉIYi5Ã2viæä¯+şíá”ä­#¿*¥k¹äÃ¬š.Ñ\y›fÏ À+8à¬œ¼õØ±b†O×ÑÌgØ@­V‹—òøT³Ê6–SyU=åÌ6;WNÉé3£Zİèé©Ôc±-éÒ®¤§;Õ­RùÓşÉåé²¡?“—îPøYğ{‡´mC¯;3NŞ=pÿnşÙyìâô*|6í_‰”“^ú¾%À²Ë÷ÏÅz½Gã¿IåFuÁV}P;êœï­îsæø ‘_§?£k*å¤åE±˜<:ı”1áóMS¯ËMK9OÇ=î/¹œëK<:X@–~H×„œH9ÂñQ°„µK3ÏeÕä³¹3Ê*º–=.£OdÕô¤,» Ê£Çì¢ëĞ õÿÀ/M±˜á)òâÈéi[û=_ß3ñø¨$-ñ%Î©µn÷Œgä!US¢ıÉãä2Çì£1Eğá}=_êÒéBßÀ}êûáw~ÔÕGc1Ï Ñ2ê.ÔD³H*‰†ræVœVrÎš[:ä$9s«ä¬5·‚¶üÇä#ª†N@KÃ	HİZÌÕ¬PÊB%+B%oİ·BãÔİÛ0;\¡)KÂ_¦qât8\:£ktŞ™®ˆ‡ì\³ªY,.pıšhDÙf`ë›JÄ[ƒæÁVP”ç?'Çé%lCÅæ\q\¡pô1cÂØ:™;K–ÅÃ½”f?i5’éëã;Q Ğ:”ùá;ÇÉù8¥‰hnNÖ¥Šw.Ds¿ƒ& oÓ÷d*5ÊX9¹¦‘NÎÌ?Ø¡©‹{”JeCUdK~
+=ÛX[ÛÈ‹>™UªFËMŸ6®Øî6$)+-´â/…Dh›.Ö)êÖÖµwŠ:÷è¦ºœî>áD„]®Åpáœ{‹»{ü¹×6~A`É¯SÕ‚½ƒQ7{¬Ào¡$»{f|Búïí%$aŸ3¤VºÚ|ZQ‚ñ/ÊLC©v—Š˜Ì^³ßwÚ'¬J[cg‚<-S-ä·U=•Ë«Ê©f£:‹NI,˜éoVïÎ™İêæşLĞ3Òfq»Fm#2S$ÅÉ¸éˆÑ™æ—£Ö¸Ã·XâNGÜÊ³U	%zu£k~™B¾,2“¾X³öy¡íwï‰êš²¯’7øÜSòŸÿ¢u¨‚PYÙÂî'–XÀÈ¥MBN{U|ªË)ùË
+§½ÁçQ(Ú-5±yó=cF.ÕsîÏ]^¯«Ñ«£µ%m‘g~fwPJ÷P†hÆr?*×…íÎ¦Ï¡×Ûvº-jç –gCm~¯ã$ß?«5•Õsƒ÷DÎï"´¾Èª§j(neÊ­¬h÷‹f’SÁÎ0U|Yt?œ{‹ôxÂİ¹¿Ô t;UwpWÉZ99[É1¿|9}±o5ø½É§y¦†BüyW4·qE.WYU’M¹ÛháÁÙ®††®iÿØ}öœš<¡hê³;š›ÃÎHi|«/]È£%1ò·öiœÃKÜíœ°:šíÑ–.Ş¼³Å=/\Øëx<¢ù©‚Vóx”4nºYhÉ¬•ã»<‘ï
+¸<¡©Ğ¶–á®Šû[î§½ƒ~Ò™ıˆG‡·Ãï•»¨BàK¥„áª9;ÇØ+Y+©{•ùqæ¡òcÓÅ¼‘ùNùY²³ŠH¯\ÉİåŞ{ç"»Gèvòõ{k%i
+q)~ÇİÎ©^ºg¯«#İ%ÒN…êD9C{ÔÔ>d²µb²–PÚ%s¦C­ÜÂh™Ëª¯MÜÇíÑ;öA9ŞÑ1ÑÎ£Ä3ÂM×
+™TiøÚ‰ŠŸZŞ¼2şéÌU	ÙSMıìÊå¹Ü%9aUŞA ÚBÌÕRN®ÙTl£Z­©–Vn.K>æDHVÒ9ëqí4©{ö:óı_Û¢z}ÔfŠµ›coĞ«ÒÑE‹>”vÈéŞ¼<Í'eÜ„ÛçZ‡œ{¸%üÌ´PEq®©D5:WÉ2#ğá*UE>~¶pòxì¸rñÄÒ©¿H|›ìZò{˜Š²_PšÍèY$)(ÏküÃfÆğ85uá‚0Ş<
+,o¢%Tíò{yµ0Ø+9¦œ²ö¢sÇ`£±¡ì“+\ÃöÄêñWS?ıÕ¨T«¢¶ìKVÃ»Ñ(-ËŞàyãÃ5ò2éäkÕnUÉ}dõZ,ÆÏŞùûiWş2]nUÉi×#…İEŸ_§-tê/çÜâlÂ6Š%šfÊª’K$›¦mÒ;àÛİŞ§ëoh“šHuYî<yåÃ TW]v»ï“ue¼h“¿-°gÇÖÑ7e±S?`Ä¥´»Ü5×æü: ¿ƒ
+íè(úµØlv«Şœ«ù±^^˜§oïÆ•7ßªÄ>ÚÓèQ×·ïò/ùüK¾ºö§±çhÄnÑ…ö°N¶bÃ~ÿğ°Ì‘öé{-åeÛõuç¸Ñ8Ş©öè·—•[{[}iGŒíÖë»X¶K¯ïfÉ½î¯ÓÕÑá*?ÿı-½ŠZ~²æ3ä¥V‹
+ÓÛGY~z{Ù7×¯V÷Ïù^şáô·’&Sò[ÓŸ§DñÖĞ¬Û;3 wÌ=èSt˜ï¤ïeë¼_§|Y«jµ†“ó–$j;jõoÎÃÔ†¦EŞ™çd ©9˜Ú¢ú¶¨U ¾Ìµş€®åÎ÷í·¶L;eÎô ~eÂã‰·oĞşf÷^+voéWuï©İ¨_4•šêwuÒµ\(²â}ğß¾»ûFzro‚·Ã?	z‚;´w‡çS0Ìòosÿ.š;,üJªßÎŸÉ½/º.z
+€˜×ŞKù3¹Ó¢ëïˆ7=38}	C-ı[dè82ô:ê˜ï"CÄèÇû sô2Œ	f¦F€Ö \@9y	bAótú,äkPÒNˆµôÔˆš†…*‘¡«ˆRêèK°Ğ$èKH0QÔ’zÔP2ò|´ ³ĞÓ`fª‘áux; :q
+ßÅ|D$¤™˜ˆ‰Ì‘³ä'ä-ºƒjè}„>Eÿş10³ÌIæ™fnˆvˆúE¢EçEïŠ~_b+I•¬–|¯ä…’—\Å+â‹â-â¬GArVŒ€êv<D´ÀÓÂU^&(ÅÓE™¢Ïeü¤(‹Pƒ÷Š2ß?/ÊbÔª¢\Šz¢/Ê[ »‹òVØÈãEyLärQŞNÉõ¢\£€KXÆQÀ>Ìa«PÂÚá„{0(1Œ%@JDq KÈ`Ó‚n7bóÂı(¡l¬b+pÁ#æ°OĞ8ˆ˜ÆaÄJÑbÒæ+³XÂ~¬BwÓo3˜ÃA, ‰0Ã “ğq#ŒÂèû¦nÛmÚ_Æ~ëõQÌ1ï¼)7YıS–|Ây?RK¸J‹±®`· %…gM
+ïÔ×C‰İ‚½}øAgPX5$ÒHŞİ+0 u‡5öcFğWXUXsXøüoú|V÷	ÙÚˆ¾áY¬â°°ŠÏyAƒt3ØÌ %b?ÒvJÁwıA‰–İÍ–C·Xà¸ùv„oo_åw#š$!‰}B>RXî.ò‹¿«DİäU¸ ¼ÑL\_.¢ÊG± ƒñ9A¡ÿç*¡çòGş)˜oë›ÅîÉÿ3;¬Ğ¢	&HÁ@´£ccAQC?Ø!Ü>1	ô"ŒaÄAğA» A€K$êEÑü ıC€
 endstream
 endobj
-45 0 obj
+50 0 obj
 <</Length 9/Filter/FlateDecode>>
 stream
 xœû   
 endstream
 endobj
-46 0 obj
+51 0 obj
 <</Length 368/Type/CMap/Filter/FlateDecode/WMode 0>>
 stream
 xœm’ÍnÂ0„ïyŠíÁh~Z¡H-4RPDP{ö†Z"¶e;Ş¾²@UõDßîØ3k‡<ì«É+W'œÌ)ĞªÎ0œ¬·µNÙ(Öµ(İ‘#ºv	Ú(fÑÁºÜ”R¸„R²KÇqĞü'yÃ³w÷€ugjBÂ]p	£X€	JÒ	w:NùDc…’KÈBŞ%_«Ö‡³IÚ{@º7ŠUè ’›Ş	NŞ7É¦Às=…7kkWWë°-e£`U¼Ó½  =àYXg®0
 ÁÆÀ±‰ÃÑy†ÑöW³ê´¾ 	4TQòğMığ»ºEHûoÕ~JÈî¥ãUc¿AúµU|€,FdŠ£Õ5CSË3&+J)ÍaUE‘{Ç?ıE\ujØwm‚:ËaEéb–šzGšEšFšzz‰´ˆ´	.ı~ŞÏëm@ÖƒÒ…SÓøèBâíz´Ò~UxÂ½¿ˆ§âôGÕ
 endstream
 endobj
-47 0 obj
+52 0 obj
 <</Length 1126/Filter/FlateDecode>>
 stream
 xœ••_lSeÆß9Ûéí°cmgEè:l‡YÿìœşaÁĞì“‰2¥íÖÊÖ6]'#ˆ’P1šõ‚‹%¢ñ‚xaâ1Q#1šx§‰1ÜˆF¯M%bHkÎé:¿¤=Ï—ï}ßçyŞó~9 sÈ<49Rço<ú>°_\:½0sI{¸Ò¦l&™îM]øä6 –Íf’–c­Ÿƒ<
@@ -7495,7 +9145,7 @@ xœ••_lSeÆß9Ûéí°cmgEè:l‡YÿìœşaÁĞì“‰2¥íÖÊÖ6]'#ˆ’P1šõ‚‹%¢ñ‚xaâ1Q#1šx§‰1
 wô&Ã"«,‘¤„J°¡˜	&™`œá{²MÙ³††rÈŞoç?8gÜTíáĞÕ÷z~»»şõşæŒ0øõ^ÎP`2§?º×FÄ9RF£‡Uò¤Ñ[=v†§Hàa’¢Û\9±¡B?ûÜ4~7ÿ_¼·Õ$y‰$9£ë'X2NN™ïX?ÕyÇ˜6p™!<÷uGŸ;½ê‚©o#OĞ˜¥F¿ÿ–yïëë¨÷ÜIó¶ë_Fá	¦„Ä5Ëj>ÖÂqøÊ˜B½
 endstream
 endobj
-48 0 obj
+53 0 obj
 <</Length 995/Filter/FlateDecode>>
 stream
 xœİVËjcGİë+j-Ü©GWu÷60f—D»L6x† FÌï‡êÇ½-!_;8sO]UuS–¿Âƒ?2"Ï€¡&µl€!gãÕ‘(—Hpù\#Î@ŒNxğ	Ö'Âi÷e÷´ûe÷õNª¿—ÏPÔêiD€ˆ)`ÔTm"ñr(¥[áØ`’á0ö¨5>©ÇVpôdNÚiTÍ4…:wM-Ë©‚‘|	s^ùqC%†"õ'zı4g­k-á×Ÿÿú{Yÿ+“DÄ`JU?ƒ‰ÌY€8V@`¤ÔçH%"Ëí½Ùâ†’;92uÇ4G¤ÜNJÙÖşŞ“/!Ó+Å’QŠË!J`ğjñ¾RPøşŸ—÷rã¢Æ‚T¼q´Î0bÊQHrí]Æ!ÎÑÂ´p\E0¦.™&q,q©FWÑ`:E¤ÜNjâÖ.Î“/â:§íŞÙÒ1‰fÀÀ.,±¹4¹K«hái8KK:¤å2IœZ]*­¢EÚáÒü¤*mÊàï=ùÒ9mKK¾Yäz´N£7PÛVeBmÎ-49OÊ$JW&šfeiês5š2Gƒæ‘r;©*›2ø{O¾„tNÛÊ^›H_ºä;àO0D åÀpcëØ¢_• ipz–4D &°L¡ ™ºwÅŒ1°û,èŸ”2°E°ä6÷?‚E
@@ -7503,14 +9153,14 @@ xœİVËjcGİë+j-Ü©GWu÷60f—D»L6x† FÌï‡êÇ½-!_;8sO]UuS–¿Âƒ?2"Ï€¡&µl€!g
 '/°pàš¢YŠY½«§”\P=…‚SÏÁIB®‘MâÌcW,ïü_-†˜JÉ ªo•¾ûé ‡ËOş%Ëpxškˆp8ÿşÃ'Dü„H{ÒyÂ2á8aİÿqø¸ûp¸a)(ÿ}Š>3ÛWŠq1d6âlèlØl¤Õx\á·ıƒÈàçıƒä)÷b¼Èıt7œ¦„O7ï‰›q¹Îp¯Şh*¹5€—¿›iÈ[¥¶Áº¾²¥•ª†’ÉûiÔj©™awç&ãû8_®¸.H]	¥‰32^{¡Nœ‡íÓÒ¼ëÃ_ÖmKoÖnª6øÅí¥óÄÔïCmkf/Àk6¤o™‚xÓÿkv­ßw™¥øÎ¶.%á”å†D¼²ÿ‰FVÖq“µ ¿v›®×ÅKÍÜX¶oc]†Ûó¾_ NzÀe~o¾ŞÛ‘`rŸ%î7İØû×I­Æ¿0]­±½I]ÁóÂà/:¼KÜ
 endstream
 endobj
-49 0 obj
+54 0 obj
 <</Length 382/Filter/FlateDecode>>
 stream
 xœR;\AÌç\`¿¦éXrfûOòZÖl°›øúVÑïíLâÄESıNJBB/J/ê"4Ôèx#áX¢+¥HXw¬$Ü¹YôñJdEo¤9;º“Nœ‘PgÍdnc#õ¤c‡>³	')Ÿøj¤»Â;©oMß5nõ, éc‡hŠÕÓ$Ÿ(8]·_·Ÿ·o·÷®dU¸úDÔKpD{7ôıé¢?¤ô•”~“‘¤¥œXÏÀœ4%Æ‚‹4-IÃ¸¦O6Ò@>áÍh`>¹MåXœd¹ßdúEt™y.çã
 Òa-p¾¨²] JğréE´:Å çœ rr=¦Ûğœ<f»„£¨'§CNcx¸ÁŞÍcg8Æÿ>ÆÇ+dkòäÕØĞŠWf¢—‹ãØB¹öxËÙÉÒ¹46©àØööÀSÛÀ.Ÿƒ«Ù-åRÜï³«µÇÄU8é+!Æsä1÷}É¿IÁ¶
 endstream
 endobj
-50 0 obj
+55 0 obj
 <</Length 836/Filter/FlateDecode>>
 stream
 xœÕ•]jf7†ï³
@@ -7519,7 +9169,7 @@ m`Œ%K¶´‚BïÚ.áƒi)ÉÅôf¶_$ÿé#	´½h‰d[òûÚÏ9ç T¨ğá¶Z+Ux¼Æï_¿CŒöZáˆy†¯3Œµ¯sEcÉ
 Ê~$¯iOåQjï]¶(eßõ$uIHú?ó5‘å½lñÃş5‰“Á¦ïAõ·ßÕŸ‹ªÕªaÕè€j”@]ÉÆÀZÕZÕbì€¥–@UK ººªrU9ªôªÖªÖªâ¨+ê¨J	Tm	T•ê=»O€úÑÍ8¬*O°î4`Uy«J‚Uí	Vµ÷°Ş±ë*Û°zËëÙ3Á:E-Xw²`ÍúÿXã¥¾a%¢+_X‰äÂJÔ7¬DıÂº“…Ñ¸°+‘dX‰Ú…•¨]XCİ†•P/¬„za%ìVB¾°ò…•P2¬;êQ6¬„ÎÄv‹ãÂJhÖtvÿ¬„–a=©ÃJhÎH°’š7¬D-ÃJÔÌ`McÖ]¶`–Ö»ç…u‰š°dÂú¤Áú7ÙãYŸ
 endstream
 endobj
-51 0 obj
+56 0 obj
 <</Length 1494/Filter/FlateDecode>>
 stream
 xœİX1o7İı+86CUR¢Di-PÈÖÔ[Ûé’"8ñ’¿_<Rº“Ó$NáNµaÜ£N$)ŠÒù#	11ıˆ‡äÎt{ N£õ–M+ åª sY=¾'¦ÁLT[ Ã‘ë´w÷×İ»»_ï>~É•øïã{ªFm0ÉÙÑAU$).×Ì4š&®}„`J7G"M1ß¡(åM[¤g7ëàWÒsİZè®ïBƒ_‡ƒÅàRurÁşö­P9õH!rÉJä÷ík’TéÓÿ'¿}=:XFãNœ$°'³®êõI²dz :¨ç„ªœozÇÓR±ÜBÈ éH;¦Uu]·qØlìitV˜BN #êSÙí‘÷ã9¸ÜoºÈødøL9|GD`*c«IöÁTJN*=[HA4¹¤ÚÅ–²l'ìĞ+O8YÏJ"Vd[ØÜâÖİBHHxÀŒŒO¸˜l¼"'x&-#Km½ßş£€5{5~­Uä}o|¾-ØÙéöB&íÿbX+çämrë’ï©#ğŠÂUC<—Ú5ÕÑCÔ¡$Ü$)/Á
@@ -7530,85 +9180,100 @@ jkÁcÂ©t)F‡W:<„a¶°±!·vé:vë¦ûM³æ“û73€"¦ÅX£¢"Ö´#ö¦4Bè=IQ.ÔÌĞè•,72M½Õ1b´
 N£ZSc|gù¿¢pã»èIıÉFÚ«ûÿp6”ğ¥ã~ÊüœäT¢0àQqë¯ö=VÜbñÌˆÏ™‡<óWì•èÔÉ3'¹®9gnş=°Ú
 endstream
 endobj
-52 0 obj
+57 0 obj
 <</Length 701/Filter/FlateDecode>>
 stream
 xœ¥”ËnT1†÷ç)¼d“ú'ñ	!uÅev”Œ*Ô©èEâõ‘='sÒÒv@tÑ±sbÿ_ş\n€ aM°.
 "l÷gï¾Üß»½†íİÙO„»í5ÄWB„=0õøj½êê0ecÆt9í¦÷ÓÍÓB€É¬`LUÙ21`*1HpûıĞIÉukõšz`vìô‡¸—œobLZ]²pÍJ€I­`m¹¸:Q§ï„ç¾”›ÿsœh'Ù	¨!±4óåû'«³Ûgm[4Nó–,$U “4tö˜¸±(›°ÀŠ¸ˆgj¾_ÉÈÜGF¯r&&:|Ôøƒ‰jÉa°“³ójÉÕWûì=Pué`nG\s'EİKA‡dbÕ‹iÁ}O#fÍqÜ IüeÀ„~„¤Á‡·@”~Á9ü BçcV§Æ\R;d„;ON„Õc¤”İl¬-UÏ³OÇÆ>…ER^2m©Ä\ãèS5¾š„‚UÄÃ PûjñZ‘šœ@ƒ gÎyˆ}&š÷éßPõÌZNeij¥„~(Z©!ºV«WuÒÆ2¬Q’¾BkmY¼Y(w_H¢{8ÖÜN—ÓÇÿÚ'?NHìæ8Åæô\’”R} §,"q~Âd¤æv°ºáç¡¤æ$~’Ü_ñ…Õâ;8˜¯¾W4?%ÛcGAJMAqŸg,ÁøéVg‚q'Îïƒ—šâ¥¦x'ç;eñ0c<\ÕoOYîÔxguOhrm	3P+»Óë lnÏvµÀf·4óŸÍşÓ«D¼@¤iyˆeˆóëêóæ|z³yD¨”Lk6¿üÿI@ú2äz¤\Ë€9$yLtLÊ˜Ô%ùºZKNffm¹_­¹=ÑãzµzBçyQõá »{4^ñíC¾'¿æ†®u
 endstream
 endobj
-53 0 obj
-<</Title(Untitled-1)/Creator(VectorCraft)/Producer(VectorCraft)/ModDate(D:20261223111554Z)/CreationDate(D:20261223105951Z)>>
-endobj
-54 0 obj
-<</Length 1128/Type/Metadata/Subtype/XML>>
+58 0 obj
+<</Length 1227/Filter/FlateDecode>>
 stream
-<?xpacket begin="ï»¿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="xmp-writer"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"  xmlns:xmp="http://ns.adobe.com/xap/1.0/"  xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"  xmlns:xmpTPg="http://ns.adobe.com/xap/1.0/t/pg/"  xmlns:pdf="http://ns.adobe.com/pdf/1.3/" ><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Untitled-1</rdf:li></rdf:Alt></dc:title><xmp:CreatorTool>VectorCraft</xmp:CreatorTool><pdf:Producer>VectorCraft</pdf:Producer><dc:language><rdf:Bag><rdf:li>en-US</rdf:li></rdf:Bag></dc:language><xmp:ModifyDate>2026-12-23T11:15:54+00:00</xmp:ModifyDate><xmp:CreateDate>2026-12-23T10:59:51+00:00</xmp:CreateDate><xmpTPg:NPages>5</xmpTPg:NPages><dc:format>application/pdf</dc:format><xmpMM:InstanceID>UznoQcTKiXCpuyl5gE1mDw==</xmpMM:InstanceID><xmpMM:DocumentID>UznoQcTKiXCpuyl5gE1mDw==</xmpMM:DocumentID><xmpMM:RenditionClass>default</xmpMM:RenditionClass><pdf:PDFVersion>1.7</pdf:PDFVersion></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="r"?>
+xœİXKoE¾ûW	¯¹]Ï~\‘P¤œHğp€¡uDœHùû¨ú1Ó;Yì%—øàıj¦«ê«¯zvºö  \úKD8Ü^ıôÛ›7Ü½„Ãë«^^%F¸âÜñ±áês„	´»]Ü\<»xu&>`(säd€!†ÄE‰2Üı¹e]qtXÈAóU¹ Ş3]–Âd	0ÄÈI ƒ•ˆ)kô¤9öÕ·P¼&gF„Äz˜<ß\óêõ@ö¨B’0HFggãb¾ælé	“ûu¢èÈF~²}şÕíüZJDšöúëµ”UFÊ™áŒ;<‚I
+µ™fUt&±…œQƒÉ	5˜­:­Î¥äÔÁ¡¥rxÕèÑ°/RÑÍ½UóÉ3T8HLîNp­áğ®–ÄoU=¬©àzHıS×ÃÅß…?\ÂõİÕa†ë›YY„ëÛ_¾}ˆ/i!˜',Ö	ÛòëõÓ‹¯Où)•£ —àHÀñ~Š—	7—e5d6t6l6âl¤Íø}ƒo–Ë,gœ_.—9O¹WƒäıˆœO·ã4%¼Ù]ÜŒ»Óçš –BT`Î­’Ø»à.7á½Ô.ÓIXïkµšÅqé¤SW£²/Æ(8;®«˜û}^hÔ&râ©»•=’4B(ñdu:‰ÑYÁHºè`]½¿8©IN]G¨‘¸Sß%bÄÍüÏi¶²÷ô˜Î·1Q0ò/şØ}ä¸ÓÀIl…}¹\®}`\¸á¯fößU.íZ3+uãÿ¿%şfn`¿ŒV/yÎ‡]%Ô-Şw§İoÍjO[îÑ®yõÖ÷3k”U‰m¿‡1mÏöfò·P‰šĞŠ#5,ÛëÈü1$!uxc	~Nh¶	;È-çnù“»Ác‡’Üg=°FÁÔtë+IkÀÔ.¨Ä)@³j’;Dæ „[%‡Dë+:Õ“‘ú7ò@¬ğü	P`xû¹êòóÿß!ãP"*%¢Ñ¤DôóÙJ Y•ä
+B&=pU¢¥«J˜EXºZšg%«ÕÔğØáÚ‘Íß»5êø(ûã³TåvG,ës’¹‡:B›tğ“ï–¿Y•ã
+:&=pÕ¡¥«:Ä¬“1ÍI³šÖ;\û±ù{¯Few|–ªüçîxŸ3´y¶^ä£—\ì£W£Ë~ôÚütk.Ÿ<Û´å‡Òi=oà)üZê™…‚À-h)a5Í Fuìòk0âPÜäàw4$_¯¡¬†XHua¨¨¯7*ÁÇ)cLTˆ¡øB”à™b	±zU£q«ğ š¥yÕ;7MÜ|Z<ZÍšK£U¯ÊBc	²1fe¯‰º4éV±¦ZoÍòPgÒíq_3üÔ‘µ2Ñ[0L	&" Ùg‡©R­ªÑ×ü{%´½FE]Ï“>¹Šl>ÖmñLı½Ùó˜­LÃdxÃ)Û3»Pcš8}ÈDIvß8#Ë˜õ(îg}–1 ø¯*Ÿ€Óé¹›ÆŒ¹_ÇÀ0¦¡óCxB	‰?ÅzŒ÷ñawäï'å!â:ŒiM–²+e;Õ¯%ü<I×
 endstream
 endobj
-55 0 obj
-<</Type/Catalog/Pages 1 0 R/Metadata 54 0 R/Lang(en-US)>>
+59 0 obj
+<</Title(Untitled-1)/Creator(VectorCraft)/Producer(VectorCraft)/ModDate(D:20261223121842Z)/CreationDate(D:20261223105951Z)>>
+endobj
+60 0 obj
+<</Length 1128/Type/Metadata/Subtype/XML>>
+stream
+<?xpacket begin="ï»¿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="xmp-writer"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"  xmlns:xmp="http://ns.adobe.com/xap/1.0/"  xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"  xmlns:xmpTPg="http://ns.adobe.com/xap/1.0/t/pg/"  xmlns:pdf="http://ns.adobe.com/pdf/1.3/" ><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Untitled-1</rdf:li></rdf:Alt></dc:title><xmp:CreatorTool>VectorCraft</xmp:CreatorTool><pdf:Producer>VectorCraft</pdf:Producer><dc:language><rdf:Bag><rdf:li>en-US</rdf:li></rdf:Bag></dc:language><xmp:ModifyDate>2026-12-23T12:18:42+00:00</xmp:ModifyDate><xmp:CreateDate>2026-12-23T10:59:51+00:00</xmp:CreateDate><xmpTPg:NPages>6</xmpTPg:NPages><dc:format>application/pdf</dc:format><xmpMM:InstanceID>fv3xgFHPguLoobJ+3MxJIA==</xmpMM:InstanceID><xmpMM:DocumentID>fv3xgFHPguLoobJ+3MxJIA==</xmpMM:DocumentID><xmpMM:RenditionClass>default</xmpMM:RenditionClass><pdf:PDFVersion>1.7</pdf:PDFVersion></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="r"?>
+endstream
+endobj
+61 0 obj
+<</Type/Catalog/Pages 1 0 R/Metadata 60 0 R/Lang(en-US)>>
 endobj
 xref
-0 56
+0 62
 0000000000 65535 f
 0000000016 00000 n
-0000000096 00000 n
-0000000197 00000 n
-0000000250 00000 n
-0000000303 00000 n
-0000000385 00000 n
-0000000498 00000 n
-0000000632 00000 n
-0000001009 00000 n
-0000001209 00000 n
-0000001344 00000 n
-0000001662 00000 n
-0000001864 00000 n
-0000002000 00000 n
-0000002289 00000 n
-0000002490 00000 n
-0000002625 00000 n
-0000003023 00000 n
-0000003225 00000 n
-0000003361 00000 n
-0000003608 00000 n
-0000003809 00000 n
-0000003951 00000 n
-0000004103 00000 n
-0000004249 00000 n
-0000004403 00000 n
-0000004493 00000 n
-0000004583 00000 n
-0000004727 00000 n
-0000004868 00000 n
-0000005012 00000 n
-0000005153 00000 n
-0000005297 00000 n
-0000005376 00000 n
-0000005898 00000 n
-0000007936 00000 n
-0000008014 00000 n
-0000008505 00000 n
-0000010252 00000 n
-0000010330 00000 n
-0000010808 00000 n
-0000012433 00000 n
-0000012512 00000 n
-0000013042 00000 n
-0000015328 00000 n
-0000015404 00000 n
-0000015859 00000 n
-0000017055 00000 n
-0000018119 00000 n
-0000018570 00000 n
-0000019475 00000 n
-0000021039 00000 n
-0000021809 00000 n
-0000021950 00000 n
-0000023155 00000 n
+0000000103 00000 n
+0000000204 00000 n
+0000000257 00000 n
+0000000310 00000 n
+0000000392 00000 n
+0000000505 00000 n
+0000000618 00000 n
+0000000752 00000 n
+0000001130 00000 n
+0000001331 00000 n
+0000001466 00000 n
+0000001930 00000 n
+0000002132 00000 n
+0000002268 00000 n
+0000002557 00000 n
+0000002758 00000 n
+0000002893 00000 n
+0000003511 00000 n
+0000003713 00000 n
+0000003849 00000 n
+0000004096 00000 n
+0000004297 00000 n
+0000004439 00000 n
+0000004591 00000 n
+0000004737 00000 n
+0000004891 00000 n
+0000005024 00000 n
+0000005177 00000 n
+0000005267 00000 n
+0000005357 00000 n
+0000005444 00000 n
+0000005588 00000 n
+0000005729 00000 n
+0000005873 00000 n
+0000006014 00000 n
+0000006158 00000 n
+0000006302 00000 n
+0000006381 00000 n
+0000006903 00000 n
+0000008941 00000 n
+0000009021 00000 n
+0000009577 00000 n
+0000012322 00000 n
+0000012400 00000 n
+0000012878 00000 n
+0000014503 00000 n
+0000014585 00000 n
+0000015210 00000 n
+0000018888 00000 n
+0000018964 00000 n
+0000019419 00000 n
+0000020615 00000 n
+0000021679 00000 n
+0000022130 00000 n
+0000023035 00000 n
+0000024599 00000 n
+0000025369 00000 n
+0000026666 00000 n
+0000026807 00000 n
+0000028012 00000 n
 trailer
-<</Size 56/Root 55 0 R/Info 53 0 R/ID[(UznoQcTKiXCpuyl5gE1mDw==)(UznoQcTKiXCpuyl5gE1mDw==)]>>
+<</Size 62/Root 61 0 R/Info 59 0 R/ID[(fv3xgFHPguLoobJ+3MxJIA==)(fv3xgFHPguLoobJ+3MxJIA==)]>>
 startxref
-23229
+28086
 %%EOF
