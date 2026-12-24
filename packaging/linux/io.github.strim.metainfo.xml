@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.strim</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Strim</name>
+  <summary>STREAM. CAPTURE. MANAGE — Native desktop media downloader</summary>
+  <description>
+    <p>
+      Strim is a fast, native Linux desktop media downloader and stream processor
+      built with Rust (eframe/egui and tokio), supporting both yt-dlp and N_m3u8DL-RE
+      with a built-in dependency doctor and safe HTTPS tool updater.
+    </p>
+  </description>
+  <launchable type="desktop-id">strim.desktop</launchable>
+  <provides>
+    <binary>Strim</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+</component>

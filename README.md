@@ -66,3 +66,4 @@ All brand identity files live in [`assets/brand/`](assets/brand/):
 
 - [Project Progress & Roadmap](docs/progress.md)
 - [External Tools, Resolution Order & Updater Security](docs/tools.md)
+- [Cross-Platform Packaging & Release Workflow](docs/release-workflow.md)

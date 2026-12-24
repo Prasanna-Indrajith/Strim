@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Strim
+GenericName=Media Downloader
+Comment=STREAM. CAPTURE. MANAGE — Native desktop media downloader for yt-dlp and N_m3u8DL-RE
+Exec=Strim
+Icon=strim
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=video;audio;downloader;m3u8;yt-dlp;stream;
+StartupWMClass=strim
