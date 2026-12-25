@@ -27,7 +27,7 @@ This document tracks the GitHub Actions CI/CD pipelines and platform packaging d
 ### Task 4: macOS Apple Silicon (`aarch64`) & Intel (`x86_64`) Bundle (COMPLETED)
 - [x] Generate [`assets/brand/strim-app-icon.icns`](../assets/brand/strim-app-icon.icns), [`packaging/macos/Info.plist`](../packaging/macos/Info.plist), and [`packaging/macos/build-dmg.sh`](../packaging/macos/build-dmg.sh)
 - [x] Add macOS `aarch64` & `x86_64` tool release specs in [`src/tools/paths.rs`](../src/tools/paths.rs)
-- [x] Add `build-macos` matrix job (`macos-14` building both `aarch64-apple-darwin` and `x86_64-apple-darwin`) packaging `Strim.app` inside `Strim-<version>-<arch>-macos.dmg`
+- [x] Add `build-macos` matrix job (`macos-15` building both `aarch64-apple-darwin` and `x86_64-apple-darwin`) packaging `Strim.app` inside `Strim-<version>-<arch>-macos.dmg`
 
 ### Task 5: Multi-Platform CI & Release Consolidation (COMPLETED)
 - [x] Cross-platform CI matrix (Linux, Windows, macOS) in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)

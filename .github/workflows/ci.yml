@@ -21,7 +21,7 @@ jobs:
           - label: Windows
             os: windows-latest
           - label: macOS
-            os: macos-14
+            os: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
