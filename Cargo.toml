@@ -2,6 +2,8 @@
 name = "Strim"
 version = "0.1.0"
 edition = "2024"
+authors = ["Prasanna Indrajith"]
+repository = "https://github.com/Prasanna-Indrajith/Strim"
 description = "A modern desktop media downloading and stream processing application built with Rust."
 
 [dependencies]
@@ -28,4 +30,24 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[package.metadata.deb]
+name = "strim"
+maintainer = "Prasanna Indrajith <https://github.com/Prasanna-Indrajith/Strim>"
+copyright = "2026, Prasanna Indrajith"
+section = "video"
+priority = "optional"
+depends = "$auto"
+recommends = "ffmpeg"
+extended-description = """\
+STREAM. CAPTURE. MANAGE — A fast, native desktop media downloader for \
+yt-dlp and N_m3u8DL-RE built with Rust, eframe/egui, and tokio."""
+assets = [
+    ["target/release/Strim", "usr/bin/Strim", "755"],
+    ["packaging/linux/strim.desktop", "usr/share/applications/strim.desktop", "644"],
+    ["packaging/linux/io.github.strim.metainfo.xml", "usr/share/metainfo/io.github.strim.metainfo.xml", "644"],
+    ["assets/brand/strim-app-icon.png", "usr/share/icons/hicolor/512x512/apps/strim.png", "644"],
+    ["assets/brand/strim-app-icon.svg", "usr/share/icons/hicolor/scalable/apps/strim.svg", "644"],
+    ["README.md", "usr/share/doc/strim/README.md", "644"],
+]
 
