@@ -39,11 +39,23 @@ impl Tool {
     }
 
     pub const fn exe_name(self) -> &'static str {
-        match self {
-            Tool::YtDlp => "yt-dlp",
-            Tool::M3u8Dl => "N_m3u8DL-RE",
-            Tool::Ffmpeg => "ffmpeg",
-            Tool::JsRuntime => "deno",
+        #[cfg(target_os = "windows")]
+        {
+            match self {
+                Tool::YtDlp => "yt-dlp.exe",
+                Tool::M3u8Dl => "N_m3u8DL-RE.exe",
+                Tool::Ffmpeg => "ffmpeg.exe",
+                Tool::JsRuntime => "deno.exe",
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            match self {
+                Tool::YtDlp => "yt-dlp",
+                Tool::M3u8Dl => "N_m3u8DL-RE",
+                Tool::Ffmpeg => "ffmpeg",
+                Tool::JsRuntime => "deno",
+            }
         }
     }
 
@@ -85,15 +97,11 @@ pub struct ReleaseSpec {
     pub approx_size: &'static str,
 }
 
-/// Central OS/arch asset mapping table (Linux x86_64 and aarch64).
-/// Kept in one place so other platforms can be added later without scattering logic.
+/// Central OS/arch asset mapping table (Linux, Windows, and macOS).
 pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
-    if os != "linux" {
-        return None;
-    }
-
-    match (tool, arch) {
-        (Tool::YtDlp, Arch::X86_64) => Some(ReleaseSpec {
+    match (os, tool, arch) {
+        // --- Linux ---
+        ("linux", Tool::YtDlp, Arch::X86_64) => Some(ReleaseSpec {
             repo_owner: "yt-dlp",
             repo_name: "yt-dlp",
             asset_name_pattern: "yt-dlp_linux",
@@ -101,7 +109,7 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: Some("SHA2-256SUMS"),
             approx_size: "~35 MB",
         }),
-        (Tool::YtDlp, Arch::Aarch64) => Some(ReleaseSpec {
+        ("linux", Tool::YtDlp, Arch::Aarch64) => Some(ReleaseSpec {
             repo_owner: "yt-dlp",
             repo_name: "yt-dlp",
             asset_name_pattern: "yt-dlp_linux_aarch64",
@@ -109,7 +117,7 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: Some("SHA2-256SUMS"),
             approx_size: "~35 MB",
         }),
-        (Tool::M3u8Dl, Arch::X86_64) => Some(ReleaseSpec {
+        ("linux", Tool::M3u8Dl, Arch::X86_64) => Some(ReleaseSpec {
             repo_owner: "nilaoda",
             repo_name: "N_m3u8DL-RE",
             asset_name_pattern: "linux-x64",
@@ -117,7 +125,7 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: None,
             approx_size: "~18 MB",
         }),
-        (Tool::M3u8Dl, Arch::Aarch64) => Some(ReleaseSpec {
+        ("linux", Tool::M3u8Dl, Arch::Aarch64) => Some(ReleaseSpec {
             repo_owner: "nilaoda",
             repo_name: "N_m3u8DL-RE",
             asset_name_pattern: "linux-arm64",
@@ -125,7 +133,7 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: None,
             approx_size: "~18 MB",
         }),
-        (Tool::JsRuntime, Arch::X86_64) => Some(ReleaseSpec {
+        ("linux", Tool::JsRuntime, Arch::X86_64) => Some(ReleaseSpec {
             repo_owner: "denoland",
             repo_name: "deno",
             asset_name_pattern: "deno-x86_64-unknown-linux-gnu.zip",
@@ -133,7 +141,7 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: None,
             approx_size: "~45 MB",
         }),
-        (Tool::JsRuntime, Arch::Aarch64) => Some(ReleaseSpec {
+        ("linux", Tool::JsRuntime, Arch::Aarch64) => Some(ReleaseSpec {
             repo_owner: "denoland",
             repo_name: "deno",
             asset_name_pattern: "deno-aarch64-unknown-linux-gnu.zip",
@@ -141,7 +149,92 @@ pub fn release_spec(tool: Tool, os: &str, arch: Arch) -> Option<ReleaseSpec> {
             checksum_asset: None,
             approx_size: "~45 MB",
         }),
-        (Tool::Ffmpeg, _) => None,
+
+        // --- Windows ---
+        ("windows", Tool::YtDlp, Arch::X86_64) => Some(ReleaseSpec {
+            repo_owner: "yt-dlp",
+            repo_name: "yt-dlp",
+            asset_name_pattern: "yt-dlp.exe",
+            asset_kind: AssetKind::RawBinary,
+            checksum_asset: Some("SHA2-256SUMS"),
+            approx_size: "~18 MB",
+        }),
+        ("windows", Tool::YtDlp, Arch::Aarch64) => Some(ReleaseSpec {
+            repo_owner: "yt-dlp",
+            repo_name: "yt-dlp",
+            asset_name_pattern: "yt-dlp_arm64.exe",
+            asset_kind: AssetKind::RawBinary,
+            checksum_asset: Some("SHA2-256SUMS"),
+            approx_size: "~18 MB",
+        }),
+        ("windows", Tool::M3u8Dl, Arch::X86_64) => Some(ReleaseSpec {
+            repo_owner: "nilaoda",
+            repo_name: "N_m3u8DL-RE",
+            asset_name_pattern: "win-x64",
+            asset_kind: AssetKind::Zip,
+            checksum_asset: None,
+            approx_size: "~18 MB",
+        }),
+        ("windows", Tool::M3u8Dl, Arch::Aarch64) => Some(ReleaseSpec {
+            repo_owner: "nilaoda",
+            repo_name: "N_m3u8DL-RE",
+            asset_name_pattern: "win-arm64",
+            asset_kind: AssetKind::Zip,
+            checksum_asset: None,
+            approx_size: "~18 MB",
+        }),
+        ("windows", Tool::JsRuntime, Arch::X86_64) => Some(ReleaseSpec {
+            repo_owner: "denoland",
+            repo_name: "deno",
+            asset_name_pattern: "deno-x86_64-pc-windows-msvc.zip",
+            asset_kind: AssetKind::Zip,
+            checksum_asset: None,
+            approx_size: "~45 MB",
+        }),
+
+        // --- macOS ---
+        ("macos", Tool::YtDlp, Arch::X86_64 | Arch::Aarch64) => Some(ReleaseSpec {
+            repo_owner: "yt-dlp",
+            repo_name: "yt-dlp",
+            asset_name_pattern: "yt-dlp_macos",
+            asset_kind: AssetKind::RawBinary,
+            checksum_asset: Some("SHA2-256SUMS"),
+            approx_size: "~35 MB",
+        }),
+        ("macos", Tool::M3u8Dl, Arch::X86_64) => Some(ReleaseSpec {
+            repo_owner: "nilaoda",
+            repo_name: "N_m3u8DL-RE",
+            asset_name_pattern: "osx-x64",
+            asset_kind: AssetKind::TarGz,
+            checksum_asset: None,
+            approx_size: "~18 MB",
+        }),
+        ("macos", Tool::M3u8Dl, Arch::Aarch64) => Some(ReleaseSpec {
+            repo_owner: "nilaoda",
+            repo_name: "N_m3u8DL-RE",
+            asset_name_pattern: "osx-arm64",
+            asset_kind: AssetKind::TarGz,
+            checksum_asset: None,
+            approx_size: "~18 MB",
+        }),
+        ("macos", Tool::JsRuntime, Arch::X86_64) => Some(ReleaseSpec {
+            repo_owner: "denoland",
+            repo_name: "deno",
+            asset_name_pattern: "deno-x86_64-apple-darwin.zip",
+            asset_kind: AssetKind::Zip,
+            checksum_asset: None,
+            approx_size: "~45 MB",
+        }),
+        ("macos", Tool::JsRuntime, Arch::Aarch64) => Some(ReleaseSpec {
+            repo_owner: "denoland",
+            repo_name: "deno",
+            asset_name_pattern: "deno-aarch64-apple-darwin.zip",
+            asset_kind: AssetKind::Zip,
+            checksum_asset: None,
+            approx_size: "~45 MB",
+        }),
+
+        _ => None,
     }
 }
 
@@ -154,7 +247,13 @@ pub fn asset_matches_spec(asset_name: &str, spec: &ReleaseSpec) -> bool {
                 && asset_name.ends_with(".tar.gz")
                 && !asset_name.contains("musl")
         }
-        AssetKind::Zip => asset_name == spec.asset_name_pattern,
+        AssetKind::Zip => {
+            if spec.asset_name_pattern.ends_with(".zip") {
+                asset_name == spec.asset_name_pattern
+            } else {
+                asset_name.contains(spec.asset_name_pattern) && asset_name.ends_with(".zip")
+            }
+        }
     }
 }
 
@@ -237,7 +336,7 @@ mod tests {
     }
 
     #[test]
-    fn test_release_spec_linux_arm64_and_unsupported_os() {
+    fn test_release_spec_linux_arm64_windows_and_macos() {
         let ytdlp = release_spec(Tool::YtDlp, "linux", Arch::Aarch64).unwrap();
         assert_eq!(ytdlp.asset_name_pattern, "yt-dlp_linux_aarch64");
         assert!(asset_matches_spec("yt-dlp_linux_aarch64", &ytdlp));
@@ -251,16 +350,46 @@ mod tests {
         let deno = release_spec(Tool::JsRuntime, "linux", Arch::Aarch64).unwrap();
         assert!(asset_matches_spec("deno-aarch64-unknown-linux-gnu.zip", &deno));
 
-        assert!(release_spec(Tool::YtDlp, "windows", Arch::X86_64).is_none());
-        assert!(release_spec(Tool::YtDlp, "macos", Arch::Aarch64).is_none());
+        // Windows x86_64
+        let win_ytdlp = release_spec(Tool::YtDlp, "windows", Arch::X86_64).unwrap();
+        assert!(asset_matches_spec("yt-dlp.exe", &win_ytdlp));
+        let win_m3u8 = release_spec(Tool::M3u8Dl, "windows", Arch::X86_64).unwrap();
+        assert!(asset_matches_spec(
+            "N_m3u8DL-RE_v0.3.0-beta_win-x64_20241203.zip",
+            &win_m3u8
+        ));
+        let win_deno = release_spec(Tool::JsRuntime, "windows", Arch::X86_64).unwrap();
+        assert!(asset_matches_spec("deno-x86_64-pc-windows-msvc.zip", &win_deno));
+
+        // macOS arm64 & x64
+        let mac_ytdlp = release_spec(Tool::YtDlp, "macos", Arch::Aarch64).unwrap();
+        assert!(asset_matches_spec("yt-dlp_macos", &mac_ytdlp));
+        let mac_m3u8 = release_spec(Tool::M3u8Dl, "macos", Arch::Aarch64).unwrap();
+        assert!(asset_matches_spec(
+            "N_m3u8DL-RE_v0.3.0-beta_osx-arm64_20241203.tar.gz",
+            &mac_m3u8
+        ));
+        let mac_deno = release_spec(Tool::JsRuntime, "macos", Arch::Aarch64).unwrap();
+        assert!(asset_matches_spec("deno-aarch64-apple-darwin.zip", &mac_deno));
+
+        assert!(release_spec(Tool::YtDlp, "freebsd", Arch::X86_64).is_none());
     }
 
     #[test]
     fn test_managed_layout_paths() {
         let exe = managed_exe_path(Tool::YtDlp, "2026.11.01");
-        assert!(exe.ends_with("strim/bin/yt-dlp/2026.11.01/yt-dlp"));
+        let expected_exe = PathBuf::from("strim")
+            .join("bin")
+            .join("yt-dlp")
+            .join("2026.11.01")
+            .join(Tool::YtDlp.exe_name());
+        assert!(exe.ends_with(&expected_exe));
 
         let cur = managed_current_file(Tool::M3u8Dl);
-        assert!(cur.ends_with("strim/bin/n_m3u8dl-re/current.txt"));
+        let expected_cur = PathBuf::from("strim")
+            .join("bin")
+            .join("n_m3u8dl-re")
+            .join("current.txt");
+        assert!(cur.ends_with(&expected_cur));
     }
 }

@@ -255,9 +255,20 @@ pub fn check_download_prerequisites(
     None
 }
 
-/// Returns copy-ready Linux install commands for ffmpeg.
+/// Returns copy-ready OS-appropriate install commands for ffmpeg.
 pub fn ffmpeg_install_instructions() -> &'static str {
-    "Ubuntu/Debian: sudo apt install ffmpeg  |  Fedora: sudo dnf install ffmpeg  |  Arch: sudo pacman -S ffmpeg"
+    #[cfg(target_os = "windows")]
+    {
+        "Windows (winget): winget install Gyan.FFmpeg  |  Chocolatey: choco install ffmpeg"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "macOS (Homebrew): brew install ffmpeg"
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        "Ubuntu/Debian: sudo apt install ffmpeg  |  Fedora: sudo dnf install ffmpeg  |  Arch: sudo pacman -S ffmpeg"
+    }
 }
 
 /// Maps known stderr/stdout error lines from `yt-dlp` or `N_m3u8DL-RE` to short actionable hints.

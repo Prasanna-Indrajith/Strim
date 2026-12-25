@@ -342,7 +342,7 @@ impl StrimApp {
                 ));
             }
             FixAction::OpenDocs(url) => {
-                let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+                open_external(std::ffi::OsStr::new(url));
             }
         }
     }
@@ -1661,9 +1661,7 @@ impl StrimApp {
                                 task.show_raw_logs = !task.show_raw_logs;
                             }
                             if ghost(ui, SvgIcon::Folder, "Open output folder", false).clicked() {
-                                let _ = std::process::Command::new("xdg-open")
-                                    .arg(&task.config.save_dir)
-                                    .spawn();
+                                open_external(task.config.save_dir.as_os_str());
                             }
                             if ghost(
                                 ui,
@@ -2469,6 +2467,24 @@ impl eframe::App for StrimApp {
                         }
                     });
             });
+    }
+}
+
+fn open_external(target: &std::ffi::OsStr) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", ""])
+            .arg(target)
+            .spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(target).spawn();
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(target).spawn();
     }
 }
 
