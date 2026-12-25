@@ -129,12 +129,12 @@
 
 ---
 
-## Phase 3: Cross-Platform Packaging & GitHub Actions Release Workflow — `feat/ci-release-packaging` (IN PROGRESS)
-**Goal**: Automate CI verification and build ready-to-run release packages for each platform, tracked step-by-step in `docs/release-workflow.md`.
+## Phase 3: Cross-Platform Packaging & GitHub Actions Release Workflow (COMPLETED)
+**Goal**: Automate CI verification and build ready-to-run release packages for Linux, Windows, and macOS, tracked in `docs/release-workflow.md`.
 
 ### Tasks
 - [x] **Task 1 — Linux `x86_64` AppImage & Base Workflows**: Added `packaging/linux/strim.desktop`, `packaging/linux/io.github.strim.metainfo.xml`, `packaging/linux/build-appimage.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
-- [ ] **Task 2 — Linux `.deb` & `.tar.gz` (`x86_64` & `aarch64`)**
-- [ ] **Task 3 — Windows `x86_64` (`.exe` icon resource, `.zip`/installer, Windows tool specs)**
-- [ ] **Task 4 — macOS `aarch64` & `x86_64` (`.app` bundle & `.dmg`, macOS tool specs)**
-- [ ] **Task 5 — Multi-Platform Checksums & Release Hardening**
+- [x] **Task 2 — Linux `.deb` & `.tar.gz` (`x86_64` & `aarch64`)**: Added `[package.metadata.deb]` to `Cargo.toml`, `packaging/linux/build-tarball.sh`, and `build-linux-deb` / `build-linux-tarball` jobs.
+- [x] **Task 3 — Windows `x86_64` Packaging & Cross-Platform Support**: Added `assets/brand/strim-app-icon.ico`, `build.rs` + `packaging/windows/strim.rc`, `windows_subsystem = "windows"`, cross-platform tool specs/exe naming/`open_external`/`ffmpeg` hints, and `build-windows` job.
+- [x] **Task 4 — macOS `aarch64` & `x86_64` `.app`/`.dmg`**: Added `assets/brand/strim-app-icon.icns`, `packaging/macos/Info.plist`, `packaging/macos/build-dmg.sh`, macOS tool specs, and `build-macos` matrix job.
+- [x] **Task 5 — Multi-Platform CI & Consolidated Release**: Expanded CI to Linux/Windows/macOS and consolidated all 7 platform packages + `SHA256SUMS.txt` into `publish-release`.

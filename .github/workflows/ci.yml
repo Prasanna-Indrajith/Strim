@@ -10,13 +10,24 @@ env:
 
 jobs:
   check-and-test:
-    name: Check & Test (Linux)
-    runs-on: ubuntu-24.04
+    name: Check & Test (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Linux
+            os: ubuntu-24.04
+          - label: Windows
+            os: windows-latest
+          - label: macOS
+            os: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
       - name: Install Linux GUI build dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
